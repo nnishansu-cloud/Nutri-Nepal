@@ -517,11 +517,12 @@ $('#theme').addEventListener('click',()=>{
 document.documentElement.dataset.theme=localStorage.getItem('nn-theme')??(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 window.addEventListener('hashchange',()=>{query='';render();window.scrollTo(0,0);});
 window.addEventListener('online',()=>void store.sync());
+window.addEventListener('focus',()=>void store.sync());
 window.addEventListener('offline',()=>void store.sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void store.sync();});
 setInterval(()=>{
-  if(document.hidden)return;
-  if(ready&&renderedDay!==today()&&!$('#dialog').open)render();
+  if(document.hidden&&!Object.values(store.pending).some(row=>!row.conflict))return;
+  if(!document.hidden&&ready&&renderedDay!==today()&&!$('#dialog').open)render();
   void store.sync();
 },15000);
 document.addEventListener('focusout',()=>setTimeout(()=>{
@@ -533,9 +534,18 @@ navigator.serviceWorker?.register('/sw.js').then(registration=>{
   });});
 }).catch(()=>{});
 render();
-const read=path=>fetch('/data/'+path+'.json').then(response=>response.json());
+const read=async(path,fallback)=>{
+  try{
+    const response=await fetch('/data/'+path+'.json');
+    if(!response.ok)throw new Error('Catalogue resource unavailable');
+    return await response.json();
+  }catch{
+    toast(tr('Some catalogue data could not be loaded.','सूचीका केही डेटा खोल्न सकिएन।'));
+    return fallback;
+  }
+};
 try{
-  const [recipeData,foodData,derived]=await Promise.all([read('recipes'),read('foods'),read('recipe-nutrition'),store.init()]);
+  const [recipeData,foodData,derived]=await Promise.all([read('recipes',[]),read('foods',[]),read('recipe-nutrition',{}),store.init().catch(()=>undefined)]);
   recipes=recipeData;
   const byId=new Map(foodData.map(food=>[food.id,food]));
   for(const recipe of recipes){

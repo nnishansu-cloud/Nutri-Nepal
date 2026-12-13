@@ -3,10 +3,10 @@
 | Phase | Deliverable | Verification |
 | --- | --- | --- |
 | 1 | Audited production read-only, recovered public V1 release, verified Git bundle and isolated V2 branch | Counted 226 published routes, 101 recipes in each language and 134 food entries |
-| 2 | Passkey account flows, profile, dashboard, weight and water | Worker passkey registrations and household-profile records exercised with Chromium virtual credentials |
+| 2 | Passkey account flows, profile, dashboard, weight and water | Worker passkey registrations and wellness profiles exercised with Chromium virtual credentials |
 | 3 | 7-, 14- and 30-day plans, meal portions, diary, grocery aggregation | Unit tests cover plan duration, date handling, allergy gating and portion estimates |
 | 4 | Manual activity and workout logs, workout library, weekly schedule, progress | Browser session checks exercise activity-related sync and mobile navigation |
-| 5 | On-device English label OCR, rule-based assistant, professional application and scoped consultations | Unit tests exercise label parser. Professional workflow requires separate role-based acceptance testing |
+| 5 | On-device English label OCR, rule-based assistant, professional application and scoped consultations | Unit tests exercise label parser. Role verification and revoked consent tested against the Worker with SQLite. Full provider UI needs acceptance testing |
 | 6 | Opt-in offline IndexedDB, revisions, mutation IDs, tombstones, sync and API authorization | Tests cover duplicate writes, conflicting revisions, unauthenticated access and cross-account isolation |
 | 7 | Separate staging Worker and D1 applied migrations | Deployment and browser suite results reported separately |
 

@@ -1,6 +1,6 @@
-import { idPattern, kinds, validateRecord } from './domain';
-import { passkey } from './passkeys';
-import paths from './legacy-paths.json';
+import { idPattern, kinds, validateRecord } from './domain.ts';
+import { passkey } from './passkeys.ts';
+import paths from './legacy-paths.json' with {type:'json'};
 
 interface Env { DB: D1Database; ASSETS: Fetcher }
 interface User { id: string; email: string; role: string }

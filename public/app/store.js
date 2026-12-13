@@ -93,7 +93,6 @@ export class Workspace {
   }
   async sync(){
     if(!this.user||this.busy)return;
-    if(!navigator.onLine){this.status='Offline';this.update(false);return;}
     this.busy=true;
     const account=this.user.id;
     const active=()=>this.user?.id===account;

@@ -114,9 +114,19 @@ test('three sessions: passkeys, sync updates, tombstones, offline replay and acc
     await first.page.goto('/?offline-check=1#water');
     await expect(first.page.getByRole('heading',{name:'Intake history'}).locator('..')).toContainText('500 ml');
     await first.context.setOffline(false);
+    await expect.poll(async()=>{
+      try{
+        const response=await first.rpc('changes');
+        return response.data.records?.some(row=>row.kind==='water'&&row.body?.ml===500);
+      }catch{return false;}
+    },{timeout:35000}).toBe(true);
+    await second.page.bringToFront();
     await second.page.goto('/#water');
-    await expect(target).toContainText('500 ml');
-    await first.page.goto('/#recipes');
+    await expect(target).toContainText('500 ml',{timeout:35000});
+    await first.page.bringToFront();
+    await first.page.getByRole('link',{name:'More',exact:true}).click();
+    await first.page.getByRole('link',{name:'Recipes',exact:true}).click();
+    await expect(first.page.getByRole('heading',{name:'Recipes',exact:true})).toBeVisible();
     await expect(first.page.getByRole('button',{name:'Recipe details'})).toHaveCount(101);
   } finally {
     for(const session of [first,third])await cleanup(session);
@@ -134,12 +144,22 @@ test('published calculator, planner and Nepali recipe remain available',async({p
   await expect(page.getByText(/22\.9/).first()).toBeVisible();
   await page.goto('/planner');
   await expect(page.getByRole('heading',{name:'Meal planner',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Generate meal plan'})).toBeEnabled();
+  const planner=page.locator('form.planner-form');
+  await expect(planner).not.toHaveAttribute('inert');
+  await planner.locator('input[name=planName]').fill('QA original plan');
+  await planner.locator('input[name=date]').fill('2026-12-13');
+  await planner.locator('input[name=age]').fill('34');
+  await planner.locator('input[name=height]').fill('171');
+  await planner.locator('input[name=weight]').fill('71');
+  await planner.locator('select[name=sex]').selectOption('female');
+  await planner.locator('input[name=screen]').check();
+  await planner.getByRole('button',{name:'Generate meal plan'}).click();
+  await expect(page.getByText('QA original plan',{exact:true}).first()).toBeVisible();
   await page.goto('/ne/recipes/aloo-bhanta');
   await expect(page.getByRole('heading',{name:'आलु भण्टा',exact:true})).toBeVisible();
 });
 
-test('local OCR opens editable nutrition values for a clean synthetic label',async({browser,baseURL})=>{
+test('local OCR saves reviewed values and V2 plans generate meal logs and groceries',async({browser,baseURL})=>{
   const session=await device(browser,baseURL);
   try{
     await register(session,'QA Scanner');
@@ -159,6 +179,17 @@ test('local OCR opens editable nutrition values for a clean synthetic label',asy
     await dialog.getByLabel('Food name').fill('QA Food');
     await dialog.getByRole('button',{name:'Save'}).click();
     await expect.poll(async()=> (await session.rpc('changes')).data.records?.some(record=>record.body?.name==='QA Food')).toBeTruthy();
+    await session.page.goto('/#diet');
+    await session.page.getByRole('button',{name:'7 days',exact:true}).click();
+    await session.page.getByRole('dialog').getByRole('button',{name:'Generate plan'}).click();
+    await expect(session.page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(3);
+    await session.page.getByRole('button',{name:'Mark as eaten'}).first().click();
+    await session.page.goto('/#diary');
+    await expect(session.page.getByRole('button',{name:'Copy',exact:true})).toHaveCount(1);
+    await session.page.goto('/#grocery');
+    await session.page.getByRole('button',{name:'7 days',exact:true}).click();
+    await expect(session.page.getByRole('button',{name:'Mark purchased'}).first()).toBeVisible();
+
   } finally {
     await cleanup(session);
     await session.context.close();
