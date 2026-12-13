@@ -191,3 +191,134 @@ test('local OCR saves reviewed values and V2 plans generate meal logs and grocer
     await session.context.close();
   }
 });
+
+test('personalised dashboard hierarchy, every quick action, and viewport captures',async({browser,baseURL})=>{
+  const session=await device(browser,baseURL);
+  const {page,rpc}=session;
+  const screenshots=process.env.NN_SCREENSHOTS;
+  const section=name=>page.getByRole('region',{name,exact:true});
+  const dialog=page.getByRole('dialog');
+  const close=()=>dialog.getByRole('button',{name:'Close',exact:true}).click();
+  try{
+    await register(session,'Asha Sharma');
+    await expect(section('Today’s diet plan')).toContainText('No meals scheduled yet');
+    await expect(section('Weight journey')).toContainText('Log at least two records');
+    const profile=(await rpc('changes')).data.records.find(record=>record.id==='profile');
+    const date=await page.evaluate(timeZone=>new Intl.DateTimeFormat('en-CA',{
+      timeZone,year:'numeric',month:'2-digit',day:'2-digit'
+    }).format(new Date()),profile.body.timezone);
+    const daysAgo=days=>new Date(Date.parse(date+'T12:00:00Z')-86400000*days).toISOString().slice(0,10);
+    const write=async(kind,id,body,revision=0)=>{
+      expect((await rpc('record','POST',{id,kind,body,revision,mutation:randomUUID()})).status).toBe(200);
+    };
+    await write('profile','profile',{...profile.body,goal:'lose',target:65,waterGoal:2000,stepGoal:8000},profile.revision);
+    for(const [index,kg] of [70.8,71.1,70.2,70.5,69.1,68.4].entries()){
+      await write('weight','review-weight-'+index,{date:daysAgo(5-index),kg});
+    }
+    await write('water','review-water',{date,ml:1250});
+    await write('activity','review-steps',{date,name:'Walk',steps:4680,minutes:38});
+    await write('meal','review-meal',{date,name:'Dal bhat and vegetables',grams:450,calories:945,protein:54,carbs:120,fat:27,fibre:19});
+    await write('plan','plan-'+date,{date,meals:[
+      {slot:'breakfast',time:'08:00',food:'aloo-paratha',grams:170},
+      {slot:'lunch',time:'12:30',food:'aloo-bhanta',grams:230},
+      {slot:'dinner',time:'18:30',food:'dal-bhat-tarkari',grams:320}
+    ]});
+    await page.reload();
+    await expect(section('Weight journey')).toContainText('68.4 kg');
+    await expect(section('Water')).toContainText('1,250 ml');
+    await expect(section('Steps')).toContainText('4,680');
+    await expect(section('Daily nutrition')).toContainText('945');
+    await expect(section('Today’s diet plan')).toContainText('3 meals scheduled');
+    await expect(section('Today’s workout')).toContainText('Beginner');
+    await expect(page.locator('.wellness-dashboard h2')).toHaveText([
+      'Weight journey','Water','Steps','Daily nutrition','Today’s diet plan','Today’s workout','Quick actions'
+    ]);
+    for(const [width,height] of [[375,667],[390,844],[402,874],[440,956],[1440,1000]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>scrollTo(0,0));
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const water=await section('Water').boundingBox();
+      const steps=await section('Steps').boundingBox();
+      expect(Math.abs(water.width-steps.width)).toBeLessThan(1);
+      expect(Math.abs(water.y-steps.y)).toBeLessThan(1);
+      const nav=await page.getByRole('navigation').boundingBox();
+      expect(Math.abs(nav.y+nav.height-height)).toBeLessThan(2);
+      if(screenshots){
+        await page.locator('.feature-card img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+        await page.screenshot({path:`${screenshots}/home-${width}x${height}.png`,animations:'disabled'});
+        if(width===390){
+          const overviewHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
+          await page.setViewportSize({width,height:overviewHeight});
+          await page.screenshot({path:`${screenshots}/home-overview.png`,animations:'disabled'});
+          await page.setViewportSize({width,height});
+          await page.goto('/#diet');
+          await expect(page.getByRole('heading',{name:'Diet Plan',exact:true})).toBeVisible();
+          await page.screenshot({path:`${screenshots}/diet-390x844.png`,animations:'disabled'});
+          await page.goto('/#home');
+        }
+      }
+    }
+    await page.setViewportSize({width:390,height:844});
+    const firstPoint=page.locator('[data-chart-point]').first();
+    await firstPoint.focus();
+    await expect(page.locator('.weight-history figcaption')).toHaveText(await firstPoint.getAttribute('aria-label'));
+    await page.getByRole('button',{name:'Notifications',exact:true}).click();
+    await expect(dialog).toContainText('You’re all caught up');
+    await close();
+    await page.getByRole('button',{name:'Profile',exact:true}).click();
+    await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('Asha Sharma');
+    await close();
+    await section('Weight journey').getByRole('button',{name:'Log weight'}).click();
+    await dialog.getByLabel('Weight (kg)',{exact:true}).fill('68');
+    await dialog.getByRole('button',{name:'Save'}).click();
+    await expect(section('Weight journey')).toContainText('68 kg');
+    await section('Water').getByRole('button',{name:'+ 250 ml'}).click();
+    await expect(section('Water')).toContainText('1,500 ml');
+    await section('Steps').getByRole('button',{name:'+ Add steps'}).click();
+    await dialog.getByLabel('Steps',{exact:true}).fill('320');
+    await dialog.getByRole('button',{name:'Save'}).click();
+    await expect(section('Steps')).toContainText('5,000');
+    for(const name of ['Daily nutrition','Quick actions']){
+      await section(name).getByRole('button',{name:'Log food',exact:true}).click();
+      await expect(dialog).toBeVisible();
+      await close();
+    }
+    await section('Today’s diet plan').getByRole('link',{name:'View diet plan'}).click();
+    await expect(page.getByRole('heading',{name:'Diet Plan',exact:true})).toBeVisible();
+    await page.goto('/#home');
+    await section('Today’s workout').getByRole('button',{name:'Start workout'}).click();
+    await dialog.getByRole('button',{name:'Complete workout'}).click();
+    await expect(section('Today’s workout')).toContainText('Completed');
+    await section('Today’s workout').getByRole('button',{name:'View workout'}).click();
+    await expect(dialog).toContainText('Workout completed today');
+    await close();
+    const shortcuts=section('Quick actions');
+    await shortcuts.getByRole('button',{name:'Add water',exact:true}).click();
+    await dialog.getByLabel('Volume (ml)').fill('100');
+    await dialog.getByRole('button',{name:'Save'}).click();
+    await expect(section('Water')).toContainText('1,600 ml');
+    await shortcuts.getByRole('button',{name:'Log weight',exact:true}).click();
+    await expect(dialog.getByLabel('Weight (kg)',{exact:true})).toBeVisible();
+    await close();
+    await shortcuts.locator('summary').click();
+    await shortcuts.getByRole('button',{name:'I took a movement break'}).click();
+    await expect.poll(async()=> (await rpc('changes')).data.records.some(record=>record.kind==='habit'&&record.body?.done)).toBe(true);
+    await expect.poll(async()=> (await rpc('changes')).data.records.some(record=>record.kind==='activity'&&record.body?.steps===320)).toBe(true);
+    await shortcuts.getByRole('link',{name:'Scan label'}).click();
+    await expect(page.getByRole('heading',{name:'Food scanner',exact:true})).toBeVisible();
+    await page.goto('/#home');
+    await shortcuts.getByRole('link',{name:'Grocery list'}).click();
+    await expect(page.getByRole('heading',{name:'Grocery list',exact:true})).toBeVisible();
+    for(const tab of ['Diet Plan','Fitness','Progress','More','Home']){
+      await page.getByRole('navigation').getByRole('link',{name:tab,exact:true}).click();
+      await expect(page.getByRole('navigation').getByRole('link',{name:tab,exact:true})).toHaveAttribute('aria-current','page');
+    }
+    await page.getByRole('button',{name:'Change colour theme'}).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await page.getByRole('button',{name:'नेपाली',exact:true}).click();
+    await expect(page.locator('html')).toHaveAttribute('lang','ne');
+  }finally{
+    await cleanup(session);
+    await session.context.close();
+  }
+});

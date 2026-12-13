@@ -1,10 +1,22 @@
 import {parseLabel} from './ocr.js';
 import {api,Workspace} from './store.js';
-import {eligibleFoods,estimate,generatePlan,goalProgress,localDay,nutrients,scale,shift,sum} from './nutrition.js';
+import {eligibleFoods,estimate,generatePlan,weightGoal,localDay,nutrients,scale,shift,sum} from './nutrition.js';
 
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const symbols={home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',diet:'M5 3v7m3-7v17m3-17v7H5m13-7c-3 0-3 9 0 9v8',fitness:'M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12',progress:'M3 3v18h18M6 16l5-5 4 2 6-7',more:'M4 12h1m6 0h1m6 0h1'};
+const dashboardIcons={
+  drop:'M12 22a7 7 0 0 0 7-7c0-4-7-12-7-12s-7 8-7 12a7 7 0 0 0 7 7z',
+  steps:'M5 15c-2-1-2-5-1-8s3-4 5-3c2 1 2 5 0 8M5 18l3 1m9-4c-2-1-3-5-2-8s4-4 5-2c2 2 1 6-1 8m-2 5 3-1',
+  scan:'M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M3 12h18',
+  scale:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M7 9a7 7 0 0 1 10 0l-2 4H9z m5 2 2-3',
+  bag:'M5 8h14l2 13H3z M9 8V6a3 3 0 0 1 6 0v2',
+  arrow:'M5 12h14m-6-6 6 6-6 6',
+  bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0',
+  sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 22v-3a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v3'
+};
+Object.assign(symbols,dashboardIcons);
 const nav={home:['Home','गृह'],diet:['Diet Plan','आहार योजना'],fitness:['Fitness','व्यायाम'],progress:['Progress','प्रगति'],more:['More','थप']};
 const copy={
   recipes:['Recipes','परिकारहरू'],diary:['Food diary','खानाको डायरी'],water:['Water','पानी'],steps:['Steps','पाइला'],settings:['Settings','सेटिङ'],grocery:['Grocery list','किनमेल सूची'],assistant:['Nutrition assistant','पोषण सहायक'],
@@ -82,35 +94,41 @@ function auth(mode) {
     msg('Use a passkey from your device or a compatible password manager. Your device handles Face ID, fingerprint or screen-lock verification.','आफ्नो उपकरण वा पासवर्ड प्रबन्धकको पासकी प्रयोग गर्नुहोस्। उपकरणले प्रमाणीकरण गर्छ।')+
     form(register?field('email',tr('Account email','खाताको इमेल'),'','email','required autocomplete="email"'):'',tr('Continue with passkey','पासकीबाट जारी राख्नुहोस्')),async data=>{
     await store.start(await passkeyFlow(mode,data.email));
+    location.hash='home';
   });
 }
 const goals=[['maintain','Maintain weight','तौल कायम राख्ने'],['lose','Lose weight','तौल घटाउने'],['gain','Gain weight','तौल बढाउने'],['muscle','Build muscle','मांसपेशी बनाउने'],['fitness','General fitness','सामान्य फिटनेस'],['habits','Eating habits','खाने बानी']];
 const translateOptions=options=>options.map(([id,en,ne])=>[id,tr(en,ne)]);
 function profileEdit(){
   const p=profile()??{};
+  const heading=(icon,title)=>`<h3 class="profile-section"><span class="icon-chip">${icons(icon)}</span>${escape(title)}</h3>`;
   modal(tr('Wellness profile','स्वास्थ्य प्रोफाइल'),form(
+    heading('user',tr('About you','तपाईंको विवरण'))+
     field('name',tr('Name','नाम'),p.name,'text','required maxlength="80"')+
     field('age',tr('Age','उमेर'),p.age,'number','required min="13" max="120"')+
     field('height',tr('Height (cm)','उचाइ (सेमि)'),p.height,'number','required min="80" max="250" step="0.1"')+
     field('weight',tr('Starting weight (kg)','सुरुको तौल (केजि)'),p.weight,'number','required min="25" max="350" step="0.1"')+
+    heading('progress',tr('Your goals','तपाईंका लक्ष्य'))+
     field('target',tr('Target weight (optional)','लक्षित तौल (वैकल्पिक)'),p.target,'number','min="25" max="350" step="0.1"')+
     select('goal',tr('Goal','लक्ष्य'),translateOptions(goals),p.goal)+
     select('bmrBasis',tr('BMR formula','BMR गणना'),translateOptions([['estimate','Midpoint estimate','औसत अनुमान'],['female','Female coefficient','महिला गुणाङ्क'],['male','Male coefficient','पुरुष गुणाङ्क']]),p.bmrBasis)+
     select('activity',tr('Activity level','सक्रियता'),translateOptions([['low','Mostly sedentary','प्रायः निष्क्रिय'],['light','Light','हल्का'],['moderate','Moderate','मध्यम'],['high','High','उच्च']]),p.activity)+
     select('experience',tr('Fitness experience','व्यायाम अनुभव'),translateOptions([['beginner','Beginner','सुरुआती'],['intermediate','Intermediate','मध्यम'],['advanced','Advanced','उन्नत']]),p.experience)+
     select('equipment',tr('Equipment','उपकरण'),translateOptions([['home','Home','घर'],['gym','Gym','जिम']]),p.equipment)+
+    heading('diet',tr('Food preferences','खाना प्राथमिकता'))+
     select('diet',tr('Dietary preference','आहार प्राथमिकता'),translateOptions([['any','Any','जुनसुकै'],['vegetarian','Vegetarian','शाकाहारी'],['vegan','Vegan','पूर्ण वनस्पति'],['high-protein','High protein','उच्च प्रोटिन']]),p.diet)+
     field('allergies',tr('Allergies and intolerances (comma separated)','एलर्जी (अल्पविरामले छुट्याउनुहोस्)'),p.allergies?.join(', '),'text','maxlength="300"')+
     select('cuisine',tr('Cuisine','पाकशैली'),translateOptions([['any','Any','जुनसुकै'],['nepali','Nepali','नेपाली']]),p.cuisine)+
     field('meals',tr('Meals per day','दैनिक खाना'),p.meals??3,'number','required min="3" max="7"')+
     field('mealTimes',tr('Preferred times in meal order (HH:MM, comma separated)','खाने समय (HH:MM)'),p.mealTimes?.join(', '),'text','maxlength="75"')+
     field('budget',tr('Weekly budget in local currency (optional)','साप्ताहिक बजेट (वैकल्पिक)'),p.budget||'','number','min="0" max="100000" step="0.01"')+
+    heading('drop',tr('Daily settings','दैनिक सेटिङ'))+
     field('country',tr('Country','देश'),p.country||'','text','maxlength="80"')+
     field('timezone',tr('Timezone (IANA name)','समय क्षेत्र'),p.timezone||zone(),'text','required maxlength="80"')+
     field('waterGoal',tr('Water goal (ml)','पानी लक्ष्य (मिलि)'),p.waterGoal??2000,'number','required min="500" max="4000"')+
     field('stepGoal',tr('Step goal','पाइला लक्ष्य'),p.stepGoal??7000,'number','required min="500" max="40000"')+
-    '<label><input type="checkbox" name="safety" '+(p.safety?'checked':'')+'>'+escape(tr('Pregnant, managing a medical condition or eating disorder, or advised to avoid automated meal targets','गर्भावस्था, स्वास्थ्य अवस्था वा खानपान समस्या छ'))+'</label>',
-  label('save'),'form-grid'),async data=>{
+    '<label class="profile-safety"><input type="checkbox" name="safety" '+(p.safety?'checked':'')+'>'+escape(tr('Pregnant, managing a medical condition or eating disorder, or advised to avoid automated meal targets','गर्भावस्था, स्वास्थ्य अवस्था वा खानपान समस्या छ'))+'</label>',
+  label('save'),'form-grid profile-form'),async data=>{
     new Intl.DateTimeFormat('en',{timeZone:data.timezone});
     const split=value=>value.split(',').map(x=>x.trim()).filter(Boolean);
     const mealTimes=split(data.mealTimes);
@@ -119,7 +137,28 @@ function profileEdit(){
   });
 }
 function ring(value,limit,text){return '<div class="ring" style="--part:'+Math.min(100,value/(limit||1)*100)+'%"><span>'+escape(text)+'</span></div>';}
-function spark(items,key){
+function spark(items,key,interactive=false){
+  if(interactive&&items.length){
+    const numbers=items.map(row=>row[key]);
+    const low=Math.min(...numbers),span=Math.max(...numbers)-low||1;
+    const points=numbers.map((value,index)=>{
+      const x=items.length===1?170:12+index*316/(items.length-1);
+      const y=56-(value-low)*40/span;
+      return [x,y];
+    });
+    const caption=row=>row.date+' · '+fmt.format(row[key])+' kg';
+    const line=points.map(point=>point.join(',')).join(' ');
+    return `<figure class="weight-history">
+      <svg viewBox="0 0 340 68" aria-label="${tr('Weight history graph','तौलको ग्राफ')}">
+        <path d="M10 18h320M10 39h320M10 60h320" class="chart-grid"/>
+        ${points.length>1?`<polygon points="12,67 ${line} 328,67" class="chart-area"/><polyline points="${line}" class="chart-line"/>`:''}
+        ${points.map(([x,y],index)=>`<g tabindex="0" role="button" data-chart-point="${escape(caption(items[index]))}" aria-label="${escape(caption(items[index]))}">
+          <circle class="chart-hit" cx="${x}" cy="${y}" r="11"/><circle class="chart-dot" cx="${x}" cy="${y}" r="3.5"/>
+        </g>`).join('')}
+      </svg>
+      <figcaption aria-live="polite">${escape(caption(items.at(-1)))}</figcaption>
+    </figure>`;
+  }
   if(items.length<2)return msg('Log at least two records to see a trend.','प्रवृत्ति हेर्न दुई रेकर्ड थप्नुहोस्।');
   const numbers=items.map(row=>row[key]);const low=Math.min(...numbers),span=Math.max(...numbers)-low||1;
   const points=numbers.map((n,i)=>(10+i*280/(numbers.length-1))+','+(100-(n-low)*80/span));
@@ -128,33 +167,160 @@ function spark(items,key){
 function macros(n,t){
  return '<div class="stack">'+nutrients.map(key=>'<div><div class="row"><small>'+pt(key)+'</small><strong>'+fmt.format(n[key])+(t?' / '+fmt.format(t[key]):'')+'</strong></div>'+(t?'<progress aria-label="'+pt(key)+'" value="'+Math.min(n[key],t[key])+'" max="'+t[key]+'"></progress>':'')+'</div>').join('')+'</div>';
 }
+function healthCard(key,title,content){
+  return `<section class="card wellness-card ${key}-card" aria-labelledby="${key}-heading"><h2 id="${key}-heading">${escape(title)}</h2>${content}</section>`;
+}
+const percentage=(value,goal)=>goal>0?Math.round(100*value/goal):null;
+function dashboardRing(value,goal,title,tone,inside){
+  const percent=percentage(value,goal);
+  return `<div class="dashboard-ring ${tone}" role="img" aria-label="${escape(title)}" style="--part:${Math.min(100,percent??0)}%">
+    <div>${inside}</div>
+  </div>`;
+}
+function weightJourney(p){
+  const kg=current(),change=(Math.round((kg-p.weight)*10)/10),goal=weightGoal(p,kg);
+  const metrics=[
+    [tr('Start','सुरु'),fmt.format(p.weight)+' kg'],
+    [tr('Current','हाल'),fmt.format(kg)+' kg'],
+    [tr('Target','लक्ष्य'),p.target?fmt.format(p.target)+' kg':'—'],
+    [tr('Change','परिवर्तन'),(change>0?'+':'')+fmt.format(change)+' kg']
+  ];
+  const history=values('weight').reverse().slice(-14);
+  const tracking=goal.mode==='maintain'
+    ? tr('Maintenance','तौल कायम')
+    : goal.mode==='lose'?tr('Weight loss','तौल घटाउने')
+    : goal.mode==='gain'?tr('Weight gain','तौल बढाउने'):tr('Weight tracking','तौल रेकर्ड');
+  return `<section class="card wellness-card journey-card" aria-labelledby="journey-heading">
+    <div class="panel-heading">
+      <div class="title-with-icon"><span class="icon-chip">${icons('progress')}</span><h2 id="journey-heading">${tr('Weight journey','तौलको यात्रा')}</h2></div>
+      ${action('add-record',tr('Log weight','तौल लेख्नुहोस्'),'weight',true)}
+    </div>
+    <dl class="journey-metrics">${metrics.map(([title,value])=>`<div><dt>${escape(title)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+    <div class="journey-chart">${spark(history,'kg',true)}</div>
+    <div class="journey-goal"><span>${escape(tracking)}</span><strong>${goal.percent===null
+      ?(goal.mode==='maintain'?goal.onTrack?tr('In range','दायराभित्र'):tr('Outside range','दायराबाहिर'):tr('No directional target','लक्षित दिशा छैन'))
+      :goal.percent+'%'}</strong></div>
+    ${goal.percent===null?'':`<progress aria-label="${tr('Weight goal completion','तौल लक्ष्य प्रगति')}" value="${goal.percent}" max="100"></progress>`}
+  </section>`;
+}
+function dailyMetrics(p,day){
+  const water=values('water',day).reduce((total,row)=>total+row.ml,0);
+  const steps=values('activity',day).reduce((total,row)=>total+row.steps,0);
+  const tracked=[
+    ['hydration',label('water'),'drop',water,p.waterGoal,'ml',action('quick-water','+ 250 ml',250,true)],
+    ['movement',label('steps'),'steps',steps,p.stepGoal,'',action('quick-steps',tr('+ Add steps','+ पाइला थप्नुहोस्'),'',true)]
+  ];
+  return `<div class="daily-metrics" aria-label="${tr('Daily activity','दैनिक गतिविधि')}">${tracked.map(([key,title,icon,value,goal,unit,button])=>`
+    <section class="card wellness-card metric-card ${key}-card" aria-labelledby="${key}-heading">
+      <div class="metric-heading"><h2 id="${key}-heading">${title}</h2><span class="icon-chip">${icons(icon)}</span></div>
+      ${dashboardRing(value,goal,title,key,`<strong>${percentage(value,goal)}%</strong>`)}
+      <strong class="metric-number">${fmt.format(value)}${unit?' '+unit:''}</strong>
+      <small>${tr('Goal','लक्ष्य')} ${fmt.format(goal)}${unit?' '+unit:''}</small>
+      ${button}
+    </section>`).join('')}</div>`;
+}
+function dailyNutrition(day,target){
+  const used=sum(values('meal',day));
+  const remaining=target?Math.max(0,target.calories-used.calories):null;
+  return healthCard('nutrition',tr('Daily nutrition','दैनिक पोषण'),`
+    <div class="calorie-layout">
+      ${dashboardRing(used.calories,target?.calories,tr('Calorie goal','क्यालोरी लक्ष्य'),'calories',`<strong>${fmt.format(used.calories)}</strong><small>${tr('kcal logged','क्यालोरी लेखियो')}</small>`)}
+      <dl class="calorie-values">
+        <div><dt>${tr('Daily target','दैनिक लक्ष्य')}</dt><dd>${target?fmt.format(target.calories)+' kcal':'—'}</dd></div>
+        <div><dt>${tr('Remaining','बाँकी')}</dt><dd>${remaining===null?'—':fmt.format(remaining)+' kcal'}</dd></div>
+      </dl>
+    </div>
+    ${target?'':msg('Calorie targets are unavailable for this profile.','यो प्रोफाइलमा क्यालोरी लक्ष्य उपलब्ध छैन।')}
+    <div class="macro-grid">${['protein','carbs','fat'].map(key=>`
+      <div><div class="row"><span>${pt(key)}</span><strong>${fmt.format(used[key])}${target?' / '+fmt.format(target[key]):''} g</strong></div>
+        ${target?`<progress max="${target[key]}" value="${Math.min(used[key],target[key])}" aria-label="${pt(key)}"></progress>`:''}</div>`).join('')}</div>
+    ${action('choose-food',tr('Log food','खाना लेख्नुहोस्'))}`);
+}
+function dailyPlan(day,target,clock){
+  const scheduled=(values('plan',day)[0]?.meals??[]).slice().sort((a,b)=>a.time.localeCompare(b.time));
+  const next=scheduled.find(entry=>entry.time>=clock);
+  const image=getFood((next??scheduled[0])?.food)?.recipe?.[language]?.image?.find(src=>src.startsWith('/images/'))??'/images/thali.jpg';
+  return `<section class="wellness-card feature-card diet-feature" aria-labelledby="meal-heading">
+    <img src="${escape(image)}" alt="" loading="lazy">
+    <div class="feature-copy">
+      <h2 id="meal-heading">${tr('Today’s diet plan','आजको आहार योजना')}</h2>
+      <p>${scheduled.length?`${scheduled.length} ${tr('meals scheduled','खाना तय छन्')}`:tr('No meals scheduled yet','खाना तय भएको छैन')}</p>
+      ${next?`<p class="next-meal"><strong>${escape(next.time)}</strong> ${escape(foodName(next.food))}</p>`:scheduled.length?`<p>${tr('No more meals scheduled today','आज अरू खाना तय छैन')}</p>`:''}
+      ${target?`<p class="feature-targets">${fmt.format(target.calories)} kcal · ${fmt.format(target.protein)} g ${pt('protein')} · ${fmt.format(target.carbs)} g ${pt('carbs')} · ${fmt.format(target.fat)} g ${pt('fat')}</p>`:''}
+      <a class="button-link gold-button" href="#diet">${tr('View diet plan','आहार योजना हेर्नुहोस्')} ${icons('arrow')}</a>
+    </div>
+  </section>`;
+}
+function dailyWorkout(p,day){
+  const item=suggestedWorkout(p,day);
+  const logs=values('workout',day);
+  const completed=logs.some(log=>log.workoutId===item.id||item.name.includes(log.name));
+  const difficulty=workoutLevel(item.level);
+  return `<section class="card wellness-card feature-card workout-feature" aria-labelledby="workout-heading">
+    <img src="/app/workout.webp" alt="" loading="lazy">
+    <div class="feature-copy">
+      <h2 id="workout-heading">${tr('Today’s workout','आजको व्यायाम')}</h2>
+      <p class="feature-name">${escape(tr(...item.name))}</p>
+      <p>${item.minutes} ${tr('min','मिनेट')} · ${escape(difficulty)}</p>
+      <p class="workout-status">${completed?tr('Completed','पूरा भयो'):tr('Suggested · Not completed','सुझाव · बाँकी')}</p>
+      ${action('start-workout',completed?tr('View workout','व्यायाम हेर्नुहोस्'):tr('Start workout','व्यायाम सुरु गर्नुहोस्'),item.id)}
+    </div>
+  </section>`;
+}
+function dashboardActions(day){
+  const habit=values('habit',day).find(row=>row.name==='daily');
+  const weekly=shift(day,-6);
+  const shortcuts=[
+    ['diet',tr('Log food','खाना लेख्नुहोस्'),'choose-food'],
+    ['scan',tr('Scan label','लेबल स्क्यान'),'#scanner'],
+    ['drop',tr('Add water','पानी थप्नुहोस्'),'water-dialog'],
+    ['scale',tr('Log weight','तौल लेख्नुहोस्'),'add-record','weight'],
+    ['bag',tr('Grocery list','किनमेल सूची'),'#grocery']
+  ];
+  return healthCard('shortcuts',tr('Quick actions','छिटो कार्यहरू'),`<div class="quick-actions">${shortcuts.map(([icon,title,destination,id])=>{
+    const content=`<span class="icon-chip">${icons(icon)}</span><span>${escape(title)}</span>`;
+    return destination.startsWith('#')?`<a href="${destination}">${content}</a>`:
+      `<button type="button" data-action="${destination}" data-id="${id??''}">${content}</button>`;
+  }).join('')}</div><details class="weekly-summary"><summary>${tr('Habits and weekly summary','बानी र साप्ताहिक सारांश')}</summary>
+    <p>${rows('meal').filter(r=>r.body.date>=weekly&&r.body.date<=day).length} ${tr('meals logged','खाना रेकर्ड')} · ${rows('workout').filter(r=>r.body.date>=weekly&&r.body.date<=day).length} ${tr('workouts completed','व्यायाम पूरा')}</p>
+    ${action('habit',habit?.done?tr('Completed ✓','पूरा ✓'):tr('I took a movement break','मैले सक्रिय विश्राम लिएँ'),'',true)}
+  </details>`);
+}
 function home(){
   const p=profile();
-  if(!p)return '<section class="hero photo"><div class="eyebrow">'+tr('Your daily wellness companion','दैनिक स्वास्थ्य साथी')+'</div><h1>'+tr('Eat Nepali. Live well.','नेपाली खाना। स्वस्थ जीवन।')+'</h1><p>'+tr('Plan meals, stay active and follow your own progress.','खाना योजना बनाउनुहोस्, सक्रिय रहनुहोस् र प्रगति हेर्नुहोस्।')+'</p><div class="actions">'+(store.user?action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्')):action('register',tr('Create account','खाता खोल्नुहोस्'))+action('login',tr('Sign in','साइन इन'),'',true))+'</div></section><div class="grid">'+[
-    ['recipes',tr('Browse 101 Nepali recipes with ingredients, cooking steps and nutrition.','१०१ नेपाली परिकारका सामग्री, विधि र पोषण हेर्नुहोस्।')],
-    ['diet',tr('Plan meals around your schedule and preferences.','आफ्नो समय र प्राथमिकताअनुसार खाना मिलाउनुहोस्।')],
-    ['fitness',tr('Explore workouts for home and gym.','घर र जिमका व्यायामहरू हेर्नुहोस्।')]
-  ].map(([key,description])=>card(label(key),'<p>'+escape(description)+'</p>'+link('#'+key,label(key)))).join('')+'</div>';
-  const day=today(),w=values('water',day).reduce((a,x)=>a+x.ml,0),s=values('activity',day).reduce((a,x)=>a+x.steps,0);
-  const goal=goalProgress(p.weight,current(),p.target);
-  const hour=+new Intl.DateTimeFormat('en',{timeZone:zone(),hour:'numeric',hourCycle:'h23'}).format();
-  const greeting=hour<12?tr('Good morning','शुभ प्रभात'):hour<18?tr('Good afternoon','शुभ दिउँसो'):tr('Good evening','शुभ साँझ');
-  const initials=p.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
-  const encouragement=[
-    tr('Small actions build lasting habits.','साना प्रयासले दिगो बानी बनाउँछ।'),
-    tr('Make time for one meal you enjoy today.','आज मनपर्ने एउटा खानाका लागि समय निकाल्नुहोस्।'),
-    tr('A short walk is a good place to start.','छोटो हिँडाइ राम्रो सुरुआत हो।')
-  ][Number(day.slice(-2))%3];
-  const workouts=values('workout',day); const habit=values('habit',day).find(x=>x.name==='daily');
-  return '<section class="hero"><div class="eyebrow">'+escape(new Intl.DateTimeFormat(language,{timeZone:zone(),dateStyle:'full'}).format())+'</div><div class="row"><h1>'+escape(greeting+', '+p.name)+'</h1><span class="avatar" aria-hidden="true">'+escape(initials)+'</span></div><p>'+escape(encouragement)+'</p></section><div class="grid">'+
-    card(label('water'),'<div class="row">'+ring(w,p.waterGoal,fmt.format(w)+' ml')+link('#water',tr('Log water','पानी लेख्नुहोस्'))+'</div>')+
-    card(label('steps'),'<div class="row">'+ring(s,p.stepGoal,fmt.format(s))+link('#fitness',tr('Log activity','सक्रियता लेख्नुहोस्'))+'</div>')+
-    card(label('progress'),'<strong>'+fmt.format(current())+' kg</strong><p class="muted">'+ tr('Starting weight','सुरुको तौल')+' '+fmt.format(p.weight)+' kg · '+fmt.format(current()-p.weight)+' kg '+tr('change','परिवर्तन')+'</p>'+(goal===null?'':'<progress aria-label="Weight goal" max="100" value="'+goal+'"></progress>')+link('#progress',label('progress')))+
-    card(tr('Today’s nutrition','आजको पोषण'),macros(sum(values('meal',day)),targets())+link('#diary',label('diary')))+
-    card(tr('Today’s plan','आजको योजना'),(values('plan',day)[0]?.meals.map(entry=>'<p>'+escape(foodName(entry.food))+' · '+escape(entry.time)+'</p>').join('')||msg('No meals planned today.','आजको खाना योजना छैन।'))+link('#diet',label('diet')))+
-    card(label('workout'),(workouts.map(x=>'<p>'+escape(x.name)+' · '+x.minutes+' min</p>').join('')||msg('No workout logged today.','आजको व्यायाम रेकर्ड छैन।'))+link('#fitness',label('fitness')))+
-    card(tr('Daily habit','दैनिक बानी'),action('habit',habit?.done?tr('Completed ✓','पूरा ✓'):tr('I took a movement break','मैले सक्रिय विश्राम लिएँ'),'',true))+
-    card(tr('Last seven days','पछिल्ला सात दिन'),'<p>'+rows('meal').filter(r=>r.body.date>=shift(day,-6)).length+' '+tr('meals recorded','खाना रेकर्ड')+'</p><p>'+rows('workout').filter(r=>r.body.date>=shift(day,-6)).length+' '+tr('workouts completed','व्यायाम पूरा')+'</p>')+'</div>';
+  if(!p)return `<section class="entry-card"><div class="entry-copy"><h1>${store.user?tr('Your wellness dashboard','तपाईंको स्वास्थ्य ड्यासबोर्ड'):tr('Your daily wellness','दैनिक स्वास्थ्य')}</h1>
+    <p>${store.user?tr('Set your goals to see your personal dashboard.','व्यक्तिगत ड्यासबोर्डका लागि लक्ष्य तय गर्नुहोस्।'):tr('Keep track of meals, movement and everyday progress.','खाना, सक्रियता र दैनिक प्रगति हेर्नुहोस्।')}</p>
+    <div class="actions">${store.user?action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्')):action('register',tr('Create account','खाता खोल्नुहोस्'))+action('login',tr('Sign in','साइन इन'),'',true)}</div>
+    ${store.user?'':link('#recipes',tr('Browse Nepali recipes','नेपाली परिकार हेर्नुहोस्'))}</div><img src="/images/thali.jpg" alt=""></section>`;
+  const day=today(),target=targets();
+  return `<div class="wellness-dashboard">${weightJourney(p)}${dailyMetrics(p,day)}${dailyNutrition(day,target)}${dailyPlan(day,target,localClock())}${dailyWorkout(p,day)}${dashboardActions(day)}</div>`;
+}
+function localClock(){
+  return new Intl.DateTimeFormat('en-GB',{timeZone:zone(),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format();
+}
+function updateHeader(active){
+  const p=profile();
+  const welcome=$('#welcome');
+  welcome.hidden=!p||active!=='home';
+  if(!welcome.hidden){
+    const hour=Number(localClock().split(':')[0]);
+    const greeting=hour<12?tr('Good morning','शुभ प्रभात'):hour<18?tr('Good afternoon','शुभ दिउँसो'):tr('Good evening','शुभ साँझ');
+    const messages=[
+      tr('Small choices today build lasting habits.','आजका साना प्रयासले दिगो बानी बनाउँछन्।'),
+      tr('Make time for one meal you enjoy today.','आज मनपर्ने एउटा खानाका लागि समय निकाल्नुहोस्।'),
+      tr('A short walk is a good place to start.','छोटो हिँडाइ राम्रो सुरुआत हो।')
+    ];
+    welcome.innerHTML=`<p class="welcome-date">${escape(new Intl.DateTimeFormat(language,{timeZone:zone(),weekday:'long',month:'short',day:'numeric'}).format())}</p>
+      <h1>${escape(greeting+', '+p.name)}</h1><p class="welcome-message">${escape(messages[Number(today().slice(-2))%3])}</p>`;
+  }
+  $('#profile-control').hidden=!store.user;
+  $('#notification-control').hidden=!store.user;
+  const initials=p?.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
+  $('#profile-control').innerHTML=initials?escape(initials):icons('user');
+  $('#profile-control').setAttribute('aria-label',tr('Profile','प्रोफाइल'));
+  $('#notification-control').setAttribute('aria-label',tr('Notifications','सूचनाहरू'));
+  $('#notification-control').innerHTML=icons('bell');
+  $('#theme').innerHTML=icons('sun');
 }
 const getFood=id=>foods.find(food=>food.id===id)??rows('food').map(r=>({id:r.id,en:r.body.name,ne:r.body.name,per100:r.body,portions:{}})).find(f=>f.id===id);
 const foodName=id=>getFood(id)?.[language]??id;
@@ -219,21 +385,25 @@ const library=[
   {id:'bike',name:['Stationary bike intervals','स्टेसनरी साइकल'],group:['Cardio','कार्डियो'],level:'advanced',place:'gym',minutes:24,sets:'6 × 1 min',instruction:['Warm up for five minutes. Alternate controlled hard effort with two minutes easy.','पाँच मिनेट वार्मअप गर्नुहोस्। एक मिनेट तीव्र र दुई मिनेट हल्का गति गर्नुहोस्।']}
 ];
 function slider(title,entries){return card(title,entries.map(([name,value])=>'<div class="row"><small>'+escape(name)+'</small><strong>'+escape(value)+'</strong></div>').join(''));}
+const workoutLevel=level=>({beginner:tr('Beginner','सुरुआती'),intermediate:tr('Intermediate','मध्यम'),advanced:tr('Advanced','उन्नत')})[level];
+const availableWorkouts=p=>p?library.filter(item=>(p.equipment==='gym'||item.place==='home')&&
+  ['beginner','intermediate','advanced'].indexOf(item.level)<=['beginner','intermediate','advanced'].indexOf(p.experience)):library;
+function suggestedWorkout(p,day){
+  const available=availableWorkouts(p);
+  return available[Math.floor((Number(day.slice(-2))-1)/2)%available.length];
+}
 function fitness(){
   const p=profile(),day=today(),all=values('activity'),steps=all.filter(x=>x.date===day).reduce((a,x)=>a+x.steps,0);
   const trend=length=>Array.from({length},(_,i)=>{const date=shift(day,i-length+1);return {date,steps:all.filter(x=>x.date===date).reduce((a,x)=>a+x.steps,0)};});
   const distance=steps*(p?.height??165)*.00415/1000;
-  const available=p?library.filter(item=>(p.equipment==='gym'||item.place==='home')&&['beginner','intermediate','advanced'].indexOf(item.level)<=['beginner','intermediate','advanced'].indexOf(p.experience)):library;
-  return '<h1>'+label('fitness')+'</h1>'+(p?'<div class="grid">'+slider(label('today'),[[label('steps'),fmt.format(steps)+' / '+p.stepGoal],[tr('Estimated distance','अनुमानित दूरी'),fmt.format(distance)+' km'],[tr('Estimated walking energy','हिँडाइ ऊर्जा अनुमान'),fmt.format(distance*current()*.5)+' kcal']])+card(tr('Activity log','गतिविधि रेकर्ड'),action('add-record',label('add'),'activity')+list('activity',x=>escape(x.name)+' · '+x.steps+' · '+escape(x.date)))+card(tr('Weekly steps','साप्ताहिक पाइला'),spark(trend(7),'steps'))+card(tr('Monthly steps','मासिक पाइला'),spark(trend(30),'steps'))+'</div>'+card(tr('Workout history','व्यायाम इतिहास'),list('workout',x=>escape(x.name)+' · '+x.minutes+' min · '+escape(x.date)))+card(tr('Weekly workout schedule','साप्ताहिक व्यायाम तालिका'),Array.from({length:7},(_,i)=>'<p>'+shift(day,i)+' · '+(i%2===0?escape(tr(...available[Math.floor(i/2)%available.length].name)):tr('Rest or a gentle walk','आराम वा हल्का हिँडाइ'))+'</p>').join('')):'')+
+  return '<h1>'+label('fitness')+'</h1>'+(p?dailyWorkout(p,day)+'<div class="grid">'+slider(label('today'),[[label('steps'),fmt.format(steps)+' / '+p.stepGoal],[tr('Estimated distance','अनुमानित दूरी'),fmt.format(distance)+' km'],[tr('Estimated walking energy','हिँडाइ ऊर्जा अनुमान'),fmt.format(distance*current()*.5)+' kcal']])+card(tr('Activity log','गतिविधि रेकर्ड'),action('add-record',label('add'),'activity')+list('activity',x=>escape(x.name)+' · '+x.steps+' · '+escape(x.date)))+card(tr('Weekly steps','साप्ताहिक पाइला'),spark(trend(7),'steps'))+card(tr('Monthly steps','मासिक पाइला'),spark(trend(30),'steps'))+'</div>'+card(tr('Workout history','व्यायाम इतिहास'),list('workout',x=>escape(x.name)+' · '+x.minutes+' min · '+escape(x.date)))+card(tr('Weekly workout schedule','साप्ताहिक व्यायाम तालिका'),Array.from({length:7},(_,i)=>'<p>'+shift(day,i)+' · '+(i%2===0?escape(tr(...suggestedWorkout(p,shift(day,i)).name)):tr('Rest or a gentle walk','आराम वा हल्का हिँडाइ'))+'</p>').join('')):'')+
     '<div class="grid">'+library.map(item=>card(tr(...item.name),'<p class="muted">'+escape(tr(...item.group))+' · '+escape(item.sets)+' · '+item.minutes+' min</p><p>'+escape(tr(...item.instruction))+'</p>'+msg('Stop if you feel pain, faintness or unusual breathlessness.','दुखाइ, चक्कर वा सास फेर्न गाह्रो भए रोक्नुहोस्।')+
     '<div class="actions">'+(p?action('workout',tr('Log workout','व्यायाम लेख्नुहोस्'),item.id):'')+action('timer',tr('60-second rest','६० सेकेन्ड विश्राम'),item.id,true)+'</div>')).join('')+'</div>';
 }
 function progress(){
-  const p=profile(),weight=values('weight').reverse(),currentWeight=current(),goal=goalProgress(p.weight,currentWeight,p.target);
+  const p=profile(),weight=values('weight').reverse();
   const trend=days=>weight.filter(x=>x.date>=shift(today(),1-days));
-  return '<h1>'+label('progress')+'</h1><div class="grid">'+slider(tr('Weight overview','तौलको सारांश'),[
-    [tr('Starting','सुरु'),p.weight+' kg'],[tr('Current','हाल'),currentWeight+' kg'],[tr('Change','परिवर्तन'),fmt.format(currentWeight-p.weight)+' kg'],
-    [tr('Goal','लक्ष्य'),p.target?p.target+' kg':'—'],[tr('Goal progress','लक्ष्य प्रगति'),goal===null?'—':goal+'%']])+
+  return '<h1>'+label('progress')+'</h1>'+weightJourney(p)+'<div class="grid">'+
     card(tr('Weekly trend','साप्ताहिक प्रवृत्ति'),spark(trend(7),'kg'))+card(tr('Monthly trend','मासिक प्रवृत्ति'),spark(trend(30),'kg'))+'</div>'+
     card(tr('Weight records','तौल रेकर्ड'),action('add-record',label('add'),'weight')+list('weight',x=>fmt.format(x.kg)+' kg · '+escape(x.date)+(x.waist?' · '+x.waist+' cm':'')));
 }
@@ -273,17 +443,26 @@ function diet(){
   const date=selected||today(),day=plans.find(x=>x.body.date===date);
   const planned=day?.body.meals??[];
   const totals=sum(planned.flatMap(entry=>{const food=getFood(entry.food);return food?[scale(food.per100,entry.grams)]:[];}));
-  const picker='<div class="days">'+(plans.length?plans.map(x=>x.body.date):Array.from({length:7},(_,i)=>shift(today(),i))).map(value=>action('day',value,value,value!==date)).join('')+'</div>';
-  return '<h1>'+label('diet')+'</h1><div class="grid">'+card(tr('Nutrition estimates','पोषण अनुमान'),
+  const picker='<div class="days" aria-label="'+tr('Plan date','योजनाको मिति')+'">'+(plans.length?plans.map(x=>x.body.date):Array.from({length:7},(_,i)=>shift(today(),i))).map(value=>{
+    const title=new Intl.DateTimeFormat(language,{weekday:'short',day:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+    return `<button type="button" data-action="day" data-id="${value}" aria-pressed="${value===date}">${escape(title)}</button>`;
+  }).join('')+'</div>';
+  const summary=target?[
+    [tr('Planned calories','योजनाको क्यालोरी'),fmt.format(totals.calories),'kcal'],
+    [pt('protein'),fmt.format(totals.protein),'g'],
+    [tr('Meals planned','योजनाको खाना'),planned.length,'']
+  ]:[];
+  const controls='<div class="grid planner-tools">'+card(tr('Nutrition estimates','पोषण अनुमान'),
     target?'<p>BMR '+target.bmr+' kcal · TDEE '+target.tdee+' kcal</p><p>'+tr('Daily planning range','दैनिक योजना दायरा')+' '+Math.max(1500,target.calories-100)+'–'+(target.calories+100)+' kcal</p>'+macros(totals,target)+msg('Estimates vary with ingredients and preparation.','सामग्री र तयारीअनुसार अनुमान फरक हुन सक्छ।'):msg('A qualified health professional can help set appropriate nutrition goals. Automated targets are paused for this profile.','उपयुक्त पोषण लक्ष्यका लागि स्वास्थ्य विशेषज्ञसँग परामर्श गर्नुहोस्।'))+
     card(tr('Generate a plan','योजना तयार गर्नुहोस्'),(target&&!p.allergies.length?'<div class="actions">'+[7,14,30].map(n=>action('generate',n+' '+tr('days','दिन'),n)).join('')+'</div>':msg('Automatic planning is unavailable for this profile. Use the diary to log meals you have checked yourself.','यो प्रोफाइलका लागि स्वचालित योजना उपलब्ध छैन। जाँच गरेको खाना डायरीमा लेख्नुहोस्।'))+
-    link('#grocery',label('grocery'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')))+'</div>'+picker+
-    '<div class="grid">'+planned.map((entry,i)=>{
+    link('#grocery',label('grocery'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')))+'</div>';
+  return '<h1>'+label('diet')+'</h1>'+(summary.length?'<dl class="card planner-summary">'+summary.map(([name,value,unit])=>`<div><dt>${escape(name)}</dt><dd>${value} <small>${unit}</small></dd></div>`).join('')+'</dl>':'')+picker+(planned.length?'':controls)+
+    '<div class="grid meal-list">'+planned.map((entry,i)=>{
       const food=getFood(entry.food),recipe=food?.recipe?.[language],portion=food?.portions?.serving;
       const favorite=rows('favourite').some(item=>item.body.food===entry.food);
       return card(label(entry.slot)+' · '+entry.time,'<h3>'+escape(foodName(entry.food))+'</h3><p>'+entry.grams+' g'+(portion?' · '+fmt.format(entry.grams/portion)+' '+tr('estimated servings','अनुमानित सर्भिङ'):'')+'</p><p>'+escape(food?nutritionLine(scale(food.per100,entry.grams)):'')+'</p>'+
         (recipe?action('recipe',tr('Ingredients and preparation','सामग्री र तयारी'),food.recipe.id,true):'')+'<div class="actions">'+action('eat',tr('Mark as eaten','खाएको चिन्ह'),day.id+':'+i)+action('replace',tr('Replace or edit','बदल्नुहोस् वा सम्पादन'),day.id+':'+i,true)+action('favourite',favorite?'★':'☆',entry.food,true)+'</div>');
-    }).join('')+(planned.length?'':msg('No meals planned for this day.','यो दिनका लागि खाना योजना छैन।'))+'</div>';
+    }).join('')+(planned.length?'':msg('No meals planned for this day.','यो दिनका लागि खाना योजना छैन।'))+'</div>'+(planned.length?controls:'');
 }
 function replaceMeal(value){
   const [id,index]=value.split(':');
@@ -395,6 +574,7 @@ function render(){
   document.documentElement.lang=language;
   $('#language').textContent=tr('नेपाली','English');
   updateStatus();
+  updateHeader(active);
   $('#nav').innerHTML=Object.keys(nav).map(key=>'<a href="#'+key+'" '+(key===primary?'aria-current="page"':'')+'>'+icons(key)+escape(label(key))+'</a>').join('');
   if(!ready){$('#main').innerHTML='<div class="card" role="status">'+tr('Loading NutriNepal…','NutriNepal खुल्दैछ…')+'</div>';return;}
   const views={home,diet,fitness,progress,more,recipes:recipeGrid,water,diary,grocery,settings,assistant,care,scanner,privacy};
@@ -402,6 +582,7 @@ function render(){
     $('#main').innerHTML=card(tr('Your wellness workspace','तपाईंको स्वास्थ्य क्षेत्र'),msg('Sign in and complete your profile to use this feature.','यो सुविधा प्रयोग गर्न साइन इन गरी प्रोफाइल पूरा गर्नुहोस्।')+link('#home',label('home')));
     return;
   }
+  $('#main').dataset.page=active;
   $('#main').innerHTML=(Object.hasOwn(views,active)?views[active]:home)();
   if(active==='care')void renderCare();
   $('#scan-form')?.addEventListener('submit',scan);
@@ -422,6 +603,24 @@ const handlers={
   'add-record':kind=>recordDialog(kind),
   edit:id=>recordDialog(store.get(id).kind,id),
   delete:id=>{modal(tr('Delete this record?','यो रेकर्ड मेटाउने?'),form('',label('remove')),()=>store.put(store.get(id).kind,null,id));},
+  'water-dialog':()=>recordDialog('water'),
+  'quick-steps':()=>modal(tr('Add steps','पाइला थप्नुहोस्'),form(field('steps',label('steps'),'','number','required min="1" max="100000" step="1"')),data=>
+    store.put('activity',{date:today(),name:tr('Steps','पाइला'),steps:+data.steps,minutes:0})),
+  notifications:()=>{
+    const conflicts=Object.values(store.pending).filter(item=>item.conflict).length;
+    modal(tr('Notifications','सूचनाहरू'), conflicts
+      ? msg('Some records need your attention before they can sync.','केही रेकर्ड सिंक गर्न ध्यान दिनुहोस्।')+link('#settings',label('settings'))
+      : msg('You’re all caught up.','नयाँ सूचना छैन।'));
+  },
+  'start-workout':id=>{
+    const item=library.find(workout=>workout.id===id);
+    if(!item)return;
+    const date=today();
+    const done=values('workout',date).some(log=>log.workoutId===id||item.name.includes(log.name));
+    const details=`<p>${item.minutes} min · ${escape(workoutLevel(item.level))} · ${escape(item.sets)}</p><p>${escape(tr(...item.instruction))}</p>`;
+    modal(tr(...item.name),details+(done?msg('Workout completed today.','आजको व्यायाम पूरा भयो।'):form('',tr('Complete workout','व्यायाम पूरा गर्नुहोस्'))),
+      ()=>store.put('workout',{date,name:tr(...item.name),minutes:item.minutes,workoutId:id},'workout-'+date+'-'+id));
+  },
   'quick-water':ml=>store.put('water',{date:today(),ml:+ml}),
   recipe:recipeDetails,
   'choose-food':chooseFood,
@@ -498,6 +697,27 @@ async function careDialog(id){
     ['message','Message','सन्देश'],['consultation','Consultation request','परामर्श अनुरोध'],...(store.user.role==='professional'?[['recommendation','Recommendation','सिफारिस'],['plan','Custom plan','व्यक्तिगत योजना']]:[])
   ]))+field('body',tr('Details and requested time','विवरण र अनुरोध समय'),'','text','required maxlength="1500"'),tr('Send','पठाउनुहोस्')),data=>api('care-detail',{method:'POST',body:{...data,id}}));
 }
+function inspectPoint(event){
+  const point=event.target.closest('[data-chart-point]');
+  if(!point)return;
+  if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+  if(event.type==='keydown')event.preventDefault();
+  const figure=point.closest('figure');
+  figure.querySelector('figcaption').textContent=point.dataset.chartPoint;
+  figure.querySelector('.selected-point')?.classList.remove('selected-point');
+  point.classList.add('selected-point');
+}
+for(const type of ['click','focusin','keydown'])document.addEventListener(type,inspectPoint);
+document.addEventListener('click',event=>{
+  const anchor=event.target.closest('dialog a[href^="#"]');
+  if(anchor)$('#dialog').close();
+});
+document.addEventListener('error',event=>{
+  const image=event.target;
+  if(image instanceof HTMLImageElement&&image.closest('.diet-feature')&&image.getAttribute('src')!=='/images/thali.jpg'){
+    image.src='/images/thali.jpg';
+  }
+},true);
 document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-action]');
   if(!button||!Object.hasOwn(handlers,button.dataset.action))return;

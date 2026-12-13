@@ -1,5 +1,5 @@
-const cacheName='nutrinepal-shell-v2-7';
-const shell=['/','/app/style.css','/app/app.js','/app/nutrition.js','/app/store.js','/app/ocr.js','/data/recipes.json','/data/recipe-nutrition.json','/data/foods.json','/manifest.webmanifest','/app-icons/icon-192.png'];
+const cacheName='nutrinepal-shell-v2-8';
+const shell=['/','/app/style.css','/app/app.js','/app/nutrition.js','/app/store.js','/app/ocr.js','/data/recipes.json','/data/recipe-nutrition.json','/data/foods.json','/manifest.webmanifest','/app-icons/icon-192.png','/app/workout.webp','/images/thali.jpg'];
 const optional=new Set(['/vendor/tesseract.js','/vendor/ocr-worker.js','/vendor/tesseract-core-lstm.wasm.js','/vendor/eng.traineddata.gz']);
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

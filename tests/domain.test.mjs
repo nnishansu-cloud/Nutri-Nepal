@@ -67,3 +67,19 @@ test('nutrition label parser selects per-100-gram values and converts kilojoules
   assert.equal(parsed.per100,true);
   assert.deepEqual(parsed.values,{calories:191.2,protein:6,fat:5,carbs:20,fibre:4});
 });
+
+test('weight dashboard reports gain, loss and maintenance independently',async()=>{
+  const {weightGoal}=await import('../public/app/nutrition.js');
+  assert.deepEqual(weightGoal({goal:'lose',weight:80,target:70},75),{mode:'lose',percent:50});
+  assert.deepEqual(weightGoal({goal:'gain',weight:60,target:70},65),{mode:'gain',percent:50});
+  assert.deepEqual(weightGoal({goal:'gain',weight:60,target:50},65),{mode:null,percent:null});
+  assert.deepEqual(weightGoal({goal:'maintain',weight:70},70.3),{mode:'maintain',percent:null,onTrack:true});
+  assert.deepEqual(weightGoal({goal:'maintain',weight:70},71),{mode:'maintain',percent:null,onTrack:false});
+});
+
+
+test('the published food catalogue retains all 134 entries',()=>{
+  const foods=JSON.parse(readFileSync('public/data/foods.json','utf8'));
+  assert.equal(foods.length,134);
+  assert.equal(new Set(foods.map(food=>food.id)).size,134);
+});

@@ -68,3 +68,13 @@ export function generatePlan(profile,targets,foods,start,length,offset=0) {
     return {slot:slots[index],time:profile.mealTimes[index]||defaultTimes[index],grams:Math.max(20,Math.min(600,Math.round(desired/food.per100.calories*20)*5)),food:food.id};
   })}));
 }
+
+export function weightGoal(profile,current){
+  const {weight:start,target,goal}=profile;
+  if(goal==='maintain'){
+    return {mode:'maintain',percent:null,onTrack:Math.abs(current-(target??start))<=0.5};
+  }
+  const mode=goal==='lose'?'lose':goal==='gain'||goal==='muscle'?'gain':null;
+  if(!mode||!target||(mode==='lose'?target>=start:target<=start))return {mode:null,percent:null};
+  return {mode,percent:goalProgress(start,current,target)};
+}
