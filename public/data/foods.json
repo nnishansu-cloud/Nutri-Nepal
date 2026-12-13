@@ -1,0 +1,2283 @@
+[
+  {
+    "id": "dal-bhat-tarkari",
+    "en": "Dal Bhat Tarkari",
+    "ne": "दाल भात तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 125,
+      "protein": 4.2,
+      "carbs": 21,
+      "fat": 3,
+      "fibre": 2.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 380
+    }
+  },
+  {
+    "id": "chicken-momo",
+    "en": "Chicken Momo",
+    "ne": "चिकेन मःमः",
+    "category": "mains",
+    "per100": {
+      "calories": 190,
+      "protein": 11,
+      "carbs": 22,
+      "fat": 6,
+      "fibre": 1.4
+    },
+    "portions": {
+      "serving": 150,
+      "piece": 30
+    }
+  },
+  {
+    "id": "vegetable-momo",
+    "en": "Vegetable Momo",
+    "ne": "तरकारी मःमः",
+    "category": "mains",
+    "per100": {
+      "calories": 165,
+      "protein": 5,
+      "carbs": 27,
+      "fat": 4,
+      "fibre": 2.5
+    },
+    "portions": {
+      "serving": 150,
+      "piece": 30
+    }
+  },
+  {
+    "id": "buff-momo",
+    "en": "Buff Momo",
+    "ne": "बफ मःमः",
+    "category": "mains",
+    "per100": {
+      "calories": 205,
+      "protein": 12,
+      "carbs": 22,
+      "fat": 8,
+      "fibre": 1.3
+    },
+    "portions": {
+      "serving": 150,
+      "piece": 30
+    }
+  },
+  {
+    "id": "jhol-momo",
+    "en": "Jhol Momo",
+    "ne": "झोल मःमः",
+    "category": "mains",
+    "per100": {
+      "calories": 145,
+      "protein": 7,
+      "carbs": 16,
+      "fat": 6,
+      "fibre": 1.5
+    },
+    "portions": {
+      "bowl": 260,
+      "serving": 300
+    }
+  },
+  {
+    "id": "vegetable-chow-mein",
+    "en": "Vegetable Chow Mein",
+    "ne": "तरकारी चाउमिन",
+    "category": "mains",
+    "per100": {
+      "calories": 164,
+      "protein": 4.5,
+      "carbs": 25,
+      "fat": 5,
+      "fibre": 2
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 260
+    }
+  },
+  {
+    "id": "chicken-chow-mein",
+    "en": "Chicken Chow Mein",
+    "ne": "चिकेन चाउमिन",
+    "category": "mains",
+    "per100": {
+      "calories": 178,
+      "protein": 8,
+      "carbs": 23,
+      "fat": 6,
+      "fibre": 1.5
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 260
+    }
+  },
+  {
+    "id": "thukpa",
+    "en": "Thukpa",
+    "ne": "थुक्पा",
+    "category": "mains",
+    "per100": {
+      "calories": 78,
+      "protein": 4,
+      "carbs": 11,
+      "fat": 2,
+      "fibre": 1.1
+    },
+    "portions": {
+      "bowl": 250,
+      "serving": 350
+    }
+  },
+  {
+    "id": "thenthuk",
+    "en": "Thenthuk",
+    "ne": "थेन्थुक",
+    "category": "mains",
+    "per100": {
+      "calories": 91,
+      "protein": 4,
+      "carbs": 13,
+      "fat": 2.5,
+      "fibre": 1.1
+    },
+    "portions": {
+      "bowl": 250,
+      "serving": 350
+    }
+  },
+  {
+    "id": "dal-khichadi",
+    "en": "Dal Khichadi",
+    "ne": "दाल खिचडी",
+    "category": "mains",
+    "per100": {
+      "calories": 117,
+      "protein": 4.4,
+      "carbs": 19,
+      "fat": 2.8,
+      "fibre": 2.5
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 260
+    }
+  },
+  {
+    "id": "vegetable-pulao",
+    "en": "Vegetable Pulao",
+    "ne": "तरकारी पुलाउ",
+    "category": "mains",
+    "per100": {
+      "calories": 151,
+      "protein": 3.4,
+      "carbs": 26,
+      "fat": 4.1,
+      "fibre": 1.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 250
+    }
+  },
+  {
+    "id": "chicken-biryani",
+    "en": "Chicken Biryani",
+    "ne": "चिकेन बिरयानी",
+    "category": "mains",
+    "per100": {
+      "calories": 172,
+      "protein": 8,
+      "carbs": 23,
+      "fat": 5.4,
+      "fibre": 1.5
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 290
+    }
+  },
+  {
+    "id": "kwati",
+    "en": "Kwati",
+    "ne": "क्वाँटी",
+    "category": "mains",
+    "per100": {
+      "calories": 102,
+      "protein": 6.3,
+      "carbs": 15,
+      "fat": 2,
+      "fibre": 4.3
+    },
+    "portions": {
+      "bowl": 200,
+      "serving": 230
+    }
+  },
+  {
+    "id": "gundruk-soup",
+    "en": "Gundruk Soup",
+    "ne": "गुन्द्रुकको झोल",
+    "category": "mains",
+    "per100": {
+      "calories": 31,
+      "protein": 1.5,
+      "carbs": 4.5,
+      "fat": 1,
+      "fibre": 1.5
+    },
+    "portions": {
+      "bowl": 200,
+      "serving": 230
+    }
+  },
+  {
+    "id": "aloo-tama",
+    "en": "Aloo Tama",
+    "ne": "आलु तामा",
+    "category": "mains",
+    "per100": {
+      "calories": 67,
+      "protein": 2.2,
+      "carbs": 10,
+      "fat": 2.2,
+      "fibre": 2.3
+    },
+    "portions": {
+      "bowl": 200,
+      "serving": 240
+    }
+  },
+  {
+    "id": "chana-tarkari",
+    "en": "Chana Tarkari",
+    "ne": "चना तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 121,
+      "protein": 5.5,
+      "carbs": 17,
+      "fat": 3.6,
+      "fibre": 4.8
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 210
+    }
+  },
+  {
+    "id": "rajma-curry",
+    "en": "Rajma Curry",
+    "ne": "राजमा तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 108,
+      "protein": 5.6,
+      "carbs": 15,
+      "fat": 2.8,
+      "fibre": 4.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 220
+    }
+  },
+  {
+    "id": "aloo-gobi",
+    "en": "Aloo Gobi",
+    "ne": "आलु काउली",
+    "category": "mains",
+    "per100": {
+      "calories": 86,
+      "protein": 2.4,
+      "carbs": 12,
+      "fat": 3.8,
+      "fibre": 2.8
+    },
+    "portions": {
+      "bowl": 160,
+      "serving": 180
+    }
+  },
+  {
+    "id": "saag-bhuteko",
+    "en": "Saag Bhuteko",
+    "ne": "भुटेको साग",
+    "category": "mains",
+    "per100": {
+      "calories": 64,
+      "protein": 2.8,
+      "carbs": 6,
+      "fat": 3.7,
+      "fibre": 2.6
+    },
+    "portions": {
+      "bowl": 140,
+      "serving": 130
+    }
+  },
+  {
+    "id": "aloo-bhanta",
+    "en": "Aloo Bhanta",
+    "ne": "आलु भण्टा",
+    "category": "mains",
+    "per100": {
+      "calories": 91,
+      "protein": 2,
+      "carbs": 12,
+      "fat": 4.3,
+      "fibre": 3
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 180
+    }
+  },
+  {
+    "id": "paneer-tarkari",
+    "en": "Paneer Tarkari",
+    "ne": "पनीर तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 177,
+      "protein": 8.5,
+      "carbs": 7,
+      "fat": 13,
+      "fibre": 1.5
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 200
+    }
+  },
+  {
+    "id": "mushroom-curry",
+    "en": "Mushroom Curry",
+    "ne": "च्याउ तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 76,
+      "protein": 3.4,
+      "carbs": 7,
+      "fat": 4.1,
+      "fibre": 1.8
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 200
+    }
+  },
+  {
+    "id": "pumpkin-tarkari",
+    "en": "Pumpkin Tarkari",
+    "ne": "फर्सी तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 64,
+      "protein": 1.3,
+      "carbs": 9,
+      "fat": 2.8,
+      "fibre": 1.8
+    },
+    "portions": {
+      "bowl": 160,
+      "serving": 180
+    }
+  },
+  {
+    "id": "mixed-vegetable-tarkari",
+    "en": "Mixed Vegetable Tarkari",
+    "ne": "मिश्रित तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 83,
+      "protein": 2.8,
+      "carbs": 11,
+      "fat": 3.4,
+      "fibre": 3.2
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 190
+    }
+  },
+  {
+    "id": "chicken-curry",
+    "en": "Chicken Curry",
+    "ne": "कुखुराको मासु",
+    "category": "mains",
+    "per100": {
+      "calories": 155,
+      "protein": 16,
+      "carbs": 4,
+      "fat": 8.4,
+      "fibre": 0.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 200
+    }
+  },
+  {
+    "id": "khasi-ko-masu",
+    "en": "Khasi Ko Masu",
+    "ne": "खसीको मासु",
+    "category": "mains",
+    "per100": {
+      "calories": 173,
+      "protein": 18,
+      "carbs": 4,
+      "fat": 9.5,
+      "fibre": 0.6
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 200
+    }
+  },
+  {
+    "id": "fish-curry",
+    "en": "Fish Curry",
+    "ne": "माछाको झोल",
+    "category": "mains",
+    "per100": {
+      "calories": 129,
+      "protein": 13,
+      "carbs": 4,
+      "fat": 6.8,
+      "fibre": 0.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 210
+    }
+  },
+  {
+    "id": "egg-curry",
+    "en": "Egg Curry",
+    "ne": "अण्डा तरकारी",
+    "category": "mains",
+    "per100": {
+      "calories": 119,
+      "protein": 6.7,
+      "carbs": 5,
+      "fat": 8.1,
+      "fibre": 0.7
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 200
+    }
+  },
+  {
+    "id": "bhutan",
+    "en": "Bhutan",
+    "ne": "भुटन",
+    "category": "mains",
+    "per100": {
+      "calories": 175,
+      "protein": 16,
+      "carbs": 3,
+      "fat": 11,
+      "fibre": 0.5
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 160
+    }
+  },
+  {
+    "id": "pork-sekuwa",
+    "en": "Pork Sekuwa",
+    "ne": "सुँगुरको सेकुवा",
+    "category": "mains",
+    "per100": {
+      "calories": 250,
+      "protein": 21,
+      "carbs": 3,
+      "fat": 17,
+      "fibre": 0.4
+    },
+    "portions": {
+      "serving": 140,
+      "piece": 30
+    }
+  },
+  {
+    "id": "chicken-sekuwa",
+    "en": "Chicken Sekuwa",
+    "ne": "चिकेन सेकुवा",
+    "category": "mains",
+    "per100": {
+      "calories": 175,
+      "protein": 24,
+      "carbs": 3,
+      "fat": 7.5,
+      "fibre": 0.3
+    },
+    "portions": {
+      "serving": 140,
+      "piece": 30
+    }
+  },
+  {
+    "id": "buff-choila",
+    "en": "Buff Choila",
+    "ne": "बफ छोयला",
+    "category": "mains",
+    "per100": {
+      "calories": 178,
+      "protein": 23,
+      "carbs": 4,
+      "fat": 8,
+      "fibre": 0.7
+    },
+    "portions": {
+      "serving": 130
+    }
+  },
+  {
+    "id": "kachila",
+    "en": "Kachila",
+    "ne": "कचिला",
+    "category": "mains",
+    "per100": {
+      "calories": 158,
+      "protein": 20,
+      "carbs": 4,
+      "fat": 7,
+      "fibre": 0.5
+    },
+    "portions": {
+      "serving": 100
+    }
+  },
+  {
+    "id": "sukuti-sadheko",
+    "en": "Sukuti Sadheko",
+    "ne": "सुकेको मासु साँधेको",
+    "category": "mains",
+    "per100": {
+      "calories": 235,
+      "protein": 31,
+      "carbs": 6,
+      "fat": 9.5,
+      "fibre": 1
+    },
+    "portions": {
+      "serving": 90
+    }
+  },
+  {
+    "id": "sandheko-bhatmas",
+    "en": "Sandheko Bhatmas",
+    "ne": "साँधेको भटमास",
+    "category": "mains",
+    "per100": {
+      "calories": 236,
+      "protein": 16,
+      "carbs": 15,
+      "fat": 13,
+      "fibre": 7
+    },
+    "portions": {
+      "bowl": 120,
+      "serving": 90
+    }
+  },
+  {
+    "id": "samay-baji",
+    "en": "Samay Baji",
+    "ne": "समय बजी",
+    "category": "mains",
+    "per100": {
+      "calories": 191,
+      "protein": 8,
+      "carbs": 24,
+      "fat": 7,
+      "fibre": 3
+    },
+    "portions": {
+      "serving": 240
+    }
+  },
+  {
+    "id": "chatamari-with-egg",
+    "en": "Chatamari with Egg",
+    "ne": "अण्डा चतामरी",
+    "category": "mains",
+    "per100": {
+      "calories": 164,
+      "protein": 7,
+      "carbs": 22,
+      "fat": 5.3,
+      "fibre": 0.8
+    },
+    "portions": {
+      "serving": 140,
+      "piece": 140
+    }
+  },
+  {
+    "id": "plain-bara",
+    "en": "Plain Bara",
+    "ne": "सादा बारा",
+    "category": "mains",
+    "per100": {
+      "calories": 177,
+      "protein": 8,
+      "carbs": 24,
+      "fat": 5.4,
+      "fibre": 4
+    },
+    "portions": {
+      "serving": 100,
+      "piece": 65
+    }
+  },
+  {
+    "id": "egg-bara",
+    "en": "Egg Bara",
+    "ne": "अण्डा बारा",
+    "category": "mains",
+    "per100": {
+      "calories": 182,
+      "protein": 10,
+      "carbs": 19,
+      "fat": 7.4,
+      "fibre": 3.1
+    },
+    "portions": {
+      "serving": 110,
+      "piece": 110
+    }
+  },
+  {
+    "id": "steamed-white-rice",
+    "en": "Steamed White Rice",
+    "ne": "सेतो भात",
+    "category": "staples",
+    "per100": {
+      "calories": 130,
+      "protein": 2.7,
+      "carbs": 28,
+      "fat": 0.3,
+      "fibre": 0.4
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 180
+    }
+  },
+  {
+    "id": "cooked-brown-rice",
+    "en": "Cooked Brown Rice",
+    "ne": "खैरो भात",
+    "category": "staples",
+    "per100": {
+      "calories": 123,
+      "protein": 2.7,
+      "carbs": 25.6,
+      "fat": 1,
+      "fibre": 1.6
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 180
+    }
+  },
+  {
+    "id": "chiura",
+    "en": "Chiura",
+    "ne": "चिउरा",
+    "category": "staples",
+    "per100": {
+      "calories": 353,
+      "protein": 6.7,
+      "carbs": 78,
+      "fat": 1.5,
+      "fibre": 2.3
+    },
+    "portions": {
+      "bowl": 55,
+      "serving": 45
+    }
+  },
+  {
+    "id": "puffed-rice",
+    "en": "Puffed Rice",
+    "ne": "भुजा",
+    "category": "staples",
+    "per100": {
+      "calories": 380,
+      "protein": 6.5,
+      "carbs": 87,
+      "fat": 0.6,
+      "fibre": 1.3
+    },
+    "portions": {
+      "bowl": 30,
+      "serving": 30
+    }
+  },
+  {
+    "id": "kodo-dhido",
+    "en": "Kodo Dhido",
+    "ne": "कोदोको ढिँडो",
+    "category": "staples",
+    "per100": {
+      "calories": 113,
+      "protein": 3.1,
+      "carbs": 22,
+      "fat": 1.2,
+      "fibre": 3.3
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 220
+    }
+  },
+  {
+    "id": "makai-dhido",
+    "en": "Makai Dhido",
+    "ne": "मकैको ढिँडो",
+    "category": "staples",
+    "per100": {
+      "calories": 104,
+      "protein": 2.6,
+      "carbs": 22,
+      "fat": 0.7,
+      "fibre": 1.7
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 220
+    }
+  },
+  {
+    "id": "phapar-dhido",
+    "en": "Phapar Dhido",
+    "ne": "फापरको ढिँडो",
+    "category": "staples",
+    "per100": {
+      "calories": 111,
+      "protein": 3.6,
+      "carbs": 23,
+      "fat": 0.7,
+      "fibre": 2.6
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 220
+    }
+  },
+  {
+    "id": "phapar-roti",
+    "en": "Phapar Roti",
+    "ne": "फापरको रोटी",
+    "category": "staples",
+    "per100": {
+      "calories": 219,
+      "protein": 7,
+      "carbs": 41,
+      "fat": 3,
+      "fibre": 5.3
+    },
+    "portions": {
+      "serving": 80,
+      "piece": 80
+    }
+  },
+  {
+    "id": "whole-wheat-roti",
+    "en": "Whole Wheat Roti",
+    "ne": "गहुँको रोटी",
+    "category": "staples",
+    "per100": {
+      "calories": 267,
+      "protein": 8.8,
+      "carbs": 50,
+      "fat": 4,
+      "fibre": 6.5
+    },
+    "portions": {
+      "serving": 70,
+      "piece": 35
+    }
+  },
+  {
+    "id": "aloo-paratha",
+    "en": "Aloo Paratha",
+    "ne": "आलु पराठा",
+    "category": "staples",
+    "per100": {
+      "calories": 241,
+      "protein": 5.8,
+      "carbs": 37,
+      "fat": 7.6,
+      "fibre": 4.1
+    },
+    "portions": {
+      "serving": 110,
+      "piece": 110
+    }
+  },
+  {
+    "id": "puri",
+    "en": "Puri",
+    "ne": "पुरी",
+    "category": "staples",
+    "per100": {
+      "calories": 329,
+      "protein": 7,
+      "carbs": 44,
+      "fat": 14,
+      "fibre": 3.7
+    },
+    "portions": {
+      "serving": 60,
+      "piece": 30
+    }
+  },
+  {
+    "id": "tingmo",
+    "en": "Tingmo",
+    "ne": "तिङ्मो",
+    "category": "staples",
+    "per100": {
+      "calories": 242,
+      "protein": 7.4,
+      "carbs": 48,
+      "fat": 2.3,
+      "fibre": 1.7
+    },
+    "portions": {
+      "serving": 90,
+      "piece": 90
+    }
+  },
+  {
+    "id": "makki-roti",
+    "en": "Makki Roti",
+    "ne": "मकैको रोटी",
+    "category": "staples",
+    "per100": {
+      "calories": 251,
+      "protein": 5.4,
+      "carbs": 48,
+      "fat": 4.7,
+      "fibre": 4.4
+    },
+    "portions": {
+      "serving": 70,
+      "piece": 70
+    }
+  },
+  {
+    "id": "rato-masuro-dal",
+    "en": "Rato Masuro Dal",
+    "ne": "रातो मसुरो दाल",
+    "category": "staples",
+    "per100": {
+      "calories": 82,
+      "protein": 5.4,
+      "carbs": 12,
+      "fat": 1.6,
+      "fibre": 3.7
+    },
+    "portions": {
+      "bowl": 190,
+      "serving": 190
+    }
+  },
+  {
+    "id": "mung-dal",
+    "en": "Mung Dal",
+    "ne": "मुङ दाल",
+    "category": "staples",
+    "per100": {
+      "calories": 88,
+      "protein": 5.8,
+      "carbs": 13,
+      "fat": 1.6,
+      "fibre": 3.2
+    },
+    "portions": {
+      "bowl": 190,
+      "serving": 190
+    }
+  },
+  {
+    "id": "kalo-dal",
+    "en": "Kalo Dal",
+    "ne": "कालो दाल",
+    "category": "staples",
+    "per100": {
+      "calories": 99,
+      "protein": 6.1,
+      "carbs": 14,
+      "fat": 2.1,
+      "fibre": 4.5
+    },
+    "portions": {
+      "bowl": 190,
+      "serving": 190
+    }
+  },
+  {
+    "id": "toor-dal",
+    "en": "Toor Dal",
+    "ne": "रहर दाल",
+    "category": "staples",
+    "per100": {
+      "calories": 91,
+      "protein": 5.6,
+      "carbs": 14,
+      "fat": 1.6,
+      "fibre": 3.6
+    },
+    "portions": {
+      "bowl": 190,
+      "serving": 190
+    }
+  },
+  {
+    "id": "chana-dal",
+    "en": "Chana Dal",
+    "ne": "चना दाल",
+    "category": "staples",
+    "per100": {
+      "calories": 109,
+      "protein": 6,
+      "carbs": 16,
+      "fat": 2.6,
+      "fibre": 4.4
+    },
+    "portions": {
+      "bowl": 190,
+      "serving": 190
+    }
+  },
+  {
+    "id": "boiled-black-chickpeas",
+    "en": "Boiled Black Chickpeas",
+    "ne": "उसिनेको कालो चना",
+    "category": "staples",
+    "per100": {
+      "calories": 164,
+      "protein": 8.9,
+      "carbs": 27,
+      "fat": 2.6,
+      "fibre": 7.6
+    },
+    "portions": {
+      "bowl": 165,
+      "serving": 120
+    }
+  },
+  {
+    "id": "boiled-black-eyed-peas",
+    "en": "Boiled Black-Eyed Peas",
+    "ne": "उसिनेको बोडी",
+    "category": "staples",
+    "per100": {
+      "calories": 116,
+      "protein": 7.7,
+      "carbs": 20.8,
+      "fat": 0.5,
+      "fibre": 6.5
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 130
+    }
+  },
+  {
+    "id": "boiled-soybeans",
+    "en": "Boiled Soybeans",
+    "ne": "उसिनेको भटमास",
+    "category": "staples",
+    "per100": {
+      "calories": 173,
+      "protein": 17,
+      "carbs": 10,
+      "fat": 9,
+      "fibre": 6
+    },
+    "portions": {
+      "bowl": 170,
+      "serving": 125
+    }
+  },
+  {
+    "id": "boiled-egg",
+    "en": "Boiled Egg",
+    "ne": "उसिनेको अण्डा",
+    "category": "staples",
+    "per100": {
+      "calories": 155,
+      "protein": 12.6,
+      "carbs": 1.1,
+      "fat": 10.6,
+      "fibre": 0
+    },
+    "portions": {
+      "serving": 50,
+      "piece": 50
+    }
+  },
+  {
+    "id": "boiled-yam",
+    "en": "Boiled Yam",
+    "ne": "उसिनेको तरुल",
+    "category": "staples",
+    "per100": {
+      "calories": 116,
+      "protein": 1.5,
+      "carbs": 27.5,
+      "fat": 0.1,
+      "fibre": 3.9
+    },
+    "portions": {
+      "bowl": 160,
+      "serving": 140,
+      "piece": 45
+    }
+  },
+  {
+    "id": "boiled-sweet-potato",
+    "en": "Boiled Sweet Potato",
+    "ne": "उसिनेको सखरखण्ड",
+    "category": "staples",
+    "per100": {
+      "calories": 76,
+      "protein": 1.4,
+      "carbs": 17.7,
+      "fat": 0.1,
+      "fibre": 2.5
+    },
+    "portions": {
+      "bowl": 165,
+      "serving": 130,
+      "piece": 100
+    }
+  },
+  {
+    "id": "boiled-potato",
+    "en": "Boiled Potato",
+    "ne": "उसिनेको आलु",
+    "category": "staples",
+    "per100": {
+      "calories": 87,
+      "protein": 1.9,
+      "carbs": 20.1,
+      "fat": 0.1,
+      "fibre": 1.8
+    },
+    "portions": {
+      "bowl": 165,
+      "serving": 150,
+      "piece": 135
+    }
+  },
+  {
+    "id": "boiled-corn",
+    "en": "Boiled Corn",
+    "ne": "उसिनेको मकै",
+    "category": "staples",
+    "per100": {
+      "calories": 96,
+      "protein": 3.4,
+      "carbs": 21,
+      "fat": 1.5,
+      "fibre": 2.4
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 100,
+      "piece": 100
+    }
+  },
+  {
+    "id": "sel-roti",
+    "en": "Sel Roti",
+    "ne": "सेल रोटी",
+    "category": "snacks",
+    "per100": {
+      "calories": 338,
+      "protein": 4.4,
+      "carbs": 55,
+      "fat": 11.5,
+      "fibre": 1.4
+    },
+    "portions": {
+      "serving": 65,
+      "piece": 65
+    }
+  },
+  {
+    "id": "yomari",
+    "en": "Yomari",
+    "ne": "योमरी",
+    "category": "snacks",
+    "per100": {
+      "calories": 268,
+      "protein": 4.4,
+      "carbs": 57,
+      "fat": 2.5,
+      "fibre": 1.5
+    },
+    "portions": {
+      "serving": 85,
+      "piece": 85
+    }
+  },
+  {
+    "id": "lakhamari",
+    "en": "Lakhamari",
+    "ne": "लाखामरी",
+    "category": "snacks",
+    "per100": {
+      "calories": 413,
+      "protein": 5.8,
+      "carbs": 71,
+      "fat": 13,
+      "fibre": 1.6
+    },
+    "portions": {
+      "serving": 50,
+      "piece": 50
+    }
+  },
+  {
+    "id": "khajuri",
+    "en": "Khajuri",
+    "ne": "खजुरी",
+    "category": "snacks",
+    "per100": {
+      "calories": 435,
+      "protein": 7,
+      "carbs": 65,
+      "fat": 17,
+      "fibre": 2
+    },
+    "portions": {
+      "serving": 50,
+      "piece": 25
+    }
+  },
+  {
+    "id": "anarsa",
+    "en": "Anarsa",
+    "ne": "अनर्सा",
+    "category": "snacks",
+    "per100": {
+      "calories": 402,
+      "protein": 4.2,
+      "carbs": 67,
+      "fat": 14,
+      "fibre": 1.5
+    },
+    "portions": {
+      "serving": 55,
+      "piece": 28
+    }
+  },
+  {
+    "id": "samosa",
+    "en": "Samosa",
+    "ne": "समोसा",
+    "category": "snacks",
+    "per100": {
+      "calories": 295,
+      "protein": 5.5,
+      "carbs": 34,
+      "fat": 15,
+      "fibre": 3.4
+    },
+    "portions": {
+      "serving": 85,
+      "piece": 85
+    }
+  },
+  {
+    "id": "pakoda",
+    "en": "Pakoda",
+    "ne": "पकौडा",
+    "category": "snacks",
+    "per100": {
+      "calories": 292,
+      "protein": 7.5,
+      "carbs": 29,
+      "fat": 16,
+      "fibre": 4.3
+    },
+    "portions": {
+      "serving": 90,
+      "piece": 30
+    }
+  },
+  {
+    "id": "aloo-chop",
+    "en": "Aloo Chop",
+    "ne": "आलु चप",
+    "category": "snacks",
+    "per100": {
+      "calories": 235,
+      "protein": 4.8,
+      "carbs": 31,
+      "fat": 10.5,
+      "fibre": 3
+    },
+    "portions": {
+      "serving": 85,
+      "piece": 85
+    }
+  },
+  {
+    "id": "pani-puri",
+    "en": "Pani Puri",
+    "ne": "पानी पुरी",
+    "category": "snacks",
+    "per100": {
+      "calories": 155,
+      "protein": 3,
+      "carbs": 24,
+      "fat": 5.2,
+      "fibre": 2.4
+    },
+    "portions": {
+      "serving": 150,
+      "piece": 25
+    }
+  },
+  {
+    "id": "chatpate",
+    "en": "Chatpate",
+    "ne": "चटपटे",
+    "category": "snacks",
+    "per100": {
+      "calories": 170,
+      "protein": 4.4,
+      "carbs": 27,
+      "fat": 5.3,
+      "fibre": 3
+    },
+    "portions": {
+      "bowl": 160,
+      "serving": 150
+    }
+  },
+  {
+    "id": "wai-wai-sadheko",
+    "en": "Wai Wai Sadheko",
+    "ne": "वाइ वाइ साँधेको",
+    "category": "snacks",
+    "per100": {
+      "calories": 349,
+      "protein": 7.4,
+      "carbs": 44,
+      "fat": 16,
+      "fibre": 3.4
+    },
+    "portions": {
+      "serving": 100
+    }
+  },
+  {
+    "id": "roasted-bhatmas",
+    "en": "Roasted Bhatmas",
+    "ne": "भुटेको भटमास",
+    "category": "snacks",
+    "per100": {
+      "calories": 452,
+      "protein": 38,
+      "carbs": 29,
+      "fat": 22,
+      "fibre": 13
+    },
+    "portions": {
+      "bowl": 75,
+      "serving": 40
+    }
+  },
+  {
+    "id": "roasted-chana",
+    "en": "Roasted Chana",
+    "ne": "भुटेको चना",
+    "category": "snacks",
+    "per100": {
+      "calories": 369,
+      "protein": 20,
+      "carbs": 61,
+      "fat": 6,
+      "fibre": 15
+    },
+    "portions": {
+      "bowl": 75,
+      "serving": 40
+    }
+  },
+  {
+    "id": "roasted-peanuts",
+    "en": "Roasted Peanuts",
+    "ne": "भुटेको बदाम",
+    "category": "snacks",
+    "per100": {
+      "calories": 587,
+      "protein": 24,
+      "carbs": 21,
+      "fat": 50,
+      "fibre": 8.4
+    },
+    "portions": {
+      "bowl": 75,
+      "serving": 30
+    }
+  },
+  {
+    "id": "makai-bhatmas",
+    "en": "Makai Bhatmas",
+    "ne": "मकै भटमास",
+    "category": "snacks",
+    "per100": {
+      "calories": 412,
+      "protein": 17,
+      "carbs": 57,
+      "fat": 14,
+      "fibre": 10
+    },
+    "portions": {
+      "bowl": 70,
+      "serving": 50
+    }
+  },
+  {
+    "id": "plain-popcorn",
+    "en": "Plain Popcorn",
+    "ne": "सादा फुला",
+    "category": "snacks",
+    "per100": {
+      "calories": 387,
+      "protein": 13,
+      "carbs": 78,
+      "fat": 4.5,
+      "fibre": 14
+    },
+    "portions": {
+      "bowl": 25,
+      "serving": 25
+    }
+  },
+  {
+    "id": "papad",
+    "en": "Papad",
+    "ne": "पापड",
+    "category": "snacks",
+    "per100": {
+      "calories": 360,
+      "protein": 20,
+      "carbs": 60,
+      "fat": 5,
+      "fibre": 8
+    },
+    "portions": {
+      "serving": 15,
+      "piece": 15
+    }
+  },
+  {
+    "id": "jeri",
+    "en": "Jeri",
+    "ne": "जेरी",
+    "category": "snacks",
+    "per100": {
+      "calories": 353,
+      "protein": 3,
+      "carbs": 68,
+      "fat": 8,
+      "fibre": 0.6
+    },
+    "portions": {
+      "serving": 55,
+      "piece": 55
+    }
+  },
+  {
+    "id": "besan-laddu",
+    "en": "Besan Laddu",
+    "ne": "बेसन लड्डु",
+    "category": "snacks",
+    "per100": {
+      "calories": 475,
+      "protein": 9,
+      "carbs": 59,
+      "fat": 23,
+      "fibre": 4
+    },
+    "portions": {
+      "serving": 40,
+      "piece": 40
+    }
+  },
+  {
+    "id": "til-ko-laddu",
+    "en": "Til Ko Laddu",
+    "ne": "तिलको लड्डु",
+    "category": "snacks",
+    "per100": {
+      "calories": 486,
+      "protein": 10,
+      "carbs": 56,
+      "fat": 25,
+      "fibre": 7
+    },
+    "portions": {
+      "serving": 38,
+      "piece": 38
+    }
+  },
+  {
+    "id": "chaku",
+    "en": "Chaku",
+    "ne": "चाकु",
+    "category": "snacks",
+    "per100": {
+      "calories": 380,
+      "protein": 0.6,
+      "carbs": 94,
+      "fat": 0.2,
+      "fibre": 0
+    },
+    "portions": {
+      "serving": 25,
+      "piece": 25
+    }
+  },
+  {
+    "id": "kheer",
+    "en": "Kheer",
+    "ne": "खिर",
+    "category": "snacks",
+    "per100": {
+      "calories": 136,
+      "protein": 3.6,
+      "carbs": 23,
+      "fat": 3.5,
+      "fibre": 0.3
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 180
+    }
+  },
+  {
+    "id": "sikarni",
+    "en": "Sikarni",
+    "ne": "सिकरनी",
+    "category": "snacks",
+    "per100": {
+      "calories": 143,
+      "protein": 4.9,
+      "carbs": 19,
+      "fat": 5.4,
+      "fibre": 0.6
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 150
+    }
+  },
+  {
+    "id": "sewai-kheer",
+    "en": "Sewai Kheer",
+    "ne": "सेवई खिर",
+    "category": "snacks",
+    "per100": {
+      "calories": 145,
+      "protein": 4,
+      "carbs": 24,
+      "fat": 4,
+      "fibre": 0.6
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 180
+    }
+  },
+  {
+    "id": "carrot-halwa",
+    "en": "Carrot Halwa",
+    "ne": "गाजरको हलुवा",
+    "category": "snacks",
+    "per100": {
+      "calories": 187,
+      "protein": 4,
+      "carbs": 25,
+      "fat": 8.2,
+      "fibre": 2.1
+    },
+    "portions": {
+      "bowl": 155,
+      "serving": 120
+    }
+  },
+  {
+    "id": "suji-halwa",
+    "en": "Suji Halwa",
+    "ne": "सूजीको हलुवा",
+    "category": "snacks",
+    "per100": {
+      "calories": 256,
+      "protein": 4,
+      "carbs": 38,
+      "fat": 10,
+      "fibre": 1.4
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 115
+    }
+  },
+  {
+    "id": "apple",
+    "en": "Apple",
+    "ne": "स्याउ",
+    "category": "produce",
+    "per100": {
+      "calories": 52,
+      "protein": 0.3,
+      "carbs": 14,
+      "fat": 0.2,
+      "fibre": 2.4
+    },
+    "portions": {
+      "serving": 150,
+      "piece": 160
+    }
+  },
+  {
+    "id": "banana",
+    "en": "Banana",
+    "ne": "केरा",
+    "category": "produce",
+    "per100": {
+      "calories": 89,
+      "protein": 1.1,
+      "carbs": 23,
+      "fat": 0.3,
+      "fibre": 2.6
+    },
+    "portions": {
+      "serving": 115,
+      "piece": 115
+    }
+  },
+  {
+    "id": "guava",
+    "en": "Guava",
+    "ne": "अम्बा",
+    "category": "produce",
+    "per100": {
+      "calories": 68,
+      "protein": 2.6,
+      "carbs": 14,
+      "fat": 1,
+      "fibre": 5.4
+    },
+    "portions": {
+      "serving": 100,
+      "piece": 100
+    }
+  },
+  {
+    "id": "orange",
+    "en": "Orange",
+    "ne": "सुन्तला",
+    "category": "produce",
+    "per100": {
+      "calories": 47,
+      "protein": 0.9,
+      "carbs": 12,
+      "fat": 0.1,
+      "fibre": 2.4
+    },
+    "portions": {
+      "serving": 130,
+      "piece": 130
+    }
+  },
+  {
+    "id": "mango",
+    "en": "Mango",
+    "ne": "आँप",
+    "category": "produce",
+    "per100": {
+      "calories": 60,
+      "protein": 0.8,
+      "carbs": 15,
+      "fat": 0.4,
+      "fibre": 1.6
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 150,
+      "piece": 165
+    }
+  },
+  {
+    "id": "papaya",
+    "en": "Papaya",
+    "ne": "मेवा",
+    "category": "produce",
+    "per100": {
+      "calories": 43,
+      "protein": 0.5,
+      "carbs": 11,
+      "fat": 0.3,
+      "fibre": 1.7
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 150,
+      "piece": 85
+    }
+  },
+  {
+    "id": "litchi",
+    "en": "Litchi",
+    "ne": "लिची",
+    "category": "produce",
+    "per100": {
+      "calories": 66,
+      "protein": 0.8,
+      "carbs": 17,
+      "fat": 0.4,
+      "fibre": 1.3
+    },
+    "portions": {
+      "bowl": 140,
+      "serving": 100,
+      "piece": 10
+    }
+  },
+  {
+    "id": "pomegranate",
+    "en": "Pomegranate",
+    "ne": "अनार",
+    "category": "produce",
+    "per100": {
+      "calories": 83,
+      "protein": 1.7,
+      "carbs": 19,
+      "fat": 1.2,
+      "fibre": 4
+    },
+    "portions": {
+      "bowl": 155,
+      "serving": 100
+    }
+  },
+  {
+    "id": "pear",
+    "en": "Pear",
+    "ne": "नासपाती",
+    "category": "produce",
+    "per100": {
+      "calories": 57,
+      "protein": 0.4,
+      "carbs": 15,
+      "fat": 0.1,
+      "fibre": 3.1
+    },
+    "portions": {
+      "serving": 160,
+      "piece": 160
+    }
+  },
+  {
+    "id": "cucumber",
+    "en": "Cucumber",
+    "ne": "काँक्रो",
+    "category": "produce",
+    "per100": {
+      "calories": 15,
+      "protein": 0.7,
+      "carbs": 3.6,
+      "fat": 0.1,
+      "fibre": 0.5
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 110,
+      "piece": 75
+    }
+  },
+  {
+    "id": "carrot",
+    "en": "Carrot",
+    "ne": "गाजर",
+    "category": "produce",
+    "per100": {
+      "calories": 41,
+      "protein": 0.9,
+      "carbs": 9.6,
+      "fat": 0.2,
+      "fibre": 2.8
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 100,
+      "piece": 60
+    }
+  },
+  {
+    "id": "tomato",
+    "en": "Tomato",
+    "ne": "गोलभेँडा",
+    "category": "produce",
+    "per100": {
+      "calories": 18,
+      "protein": 0.9,
+      "carbs": 3.9,
+      "fat": 0.2,
+      "fibre": 1.2
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 100,
+      "piece": 120
+    }
+  },
+  {
+    "id": "radish",
+    "en": "Radish",
+    "ne": "मूला",
+    "category": "produce",
+    "per100": {
+      "calories": 16,
+      "protein": 0.7,
+      "carbs": 3.4,
+      "fat": 0.1,
+      "fibre": 1.6
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 100,
+      "piece": 55
+    }
+  },
+  {
+    "id": "cauliflower",
+    "en": "Cauliflower",
+    "ne": "काउली",
+    "category": "produce",
+    "per100": {
+      "calories": 25,
+      "protein": 1.9,
+      "carbs": 5,
+      "fat": 0.3,
+      "fibre": 2
+    },
+    "portions": {
+      "bowl": 100,
+      "serving": 100
+    }
+  },
+  {
+    "id": "green-peas",
+    "en": "Green Peas",
+    "ne": "हरियो केराउ",
+    "category": "produce",
+    "per100": {
+      "calories": 81,
+      "protein": 5.4,
+      "carbs": 14,
+      "fat": 0.4,
+      "fibre": 5.7
+    },
+    "portions": {
+      "bowl": 145,
+      "serving": 100
+    }
+  },
+  {
+    "id": "mustard-greens",
+    "en": "Mustard Greens",
+    "ne": "रायोको साग",
+    "category": "produce",
+    "per100": {
+      "calories": 27,
+      "protein": 2.9,
+      "carbs": 4.7,
+      "fat": 0.4,
+      "fibre": 3.2
+    },
+    "portions": {
+      "bowl": 50,
+      "serving": 80
+    }
+  },
+  {
+    "id": "spinach",
+    "en": "Spinach",
+    "ne": "पालुङ्गो",
+    "category": "produce",
+    "per100": {
+      "calories": 23,
+      "protein": 2.9,
+      "carbs": 3.6,
+      "fat": 0.4,
+      "fibre": 2.2
+    },
+    "portions": {
+      "bowl": 35,
+      "serving": 80
+    }
+  },
+  {
+    "id": "chayote",
+    "en": "Chayote",
+    "ne": "इस्कुस",
+    "category": "produce",
+    "per100": {
+      "calories": 19,
+      "protein": 0.8,
+      "carbs": 4.5,
+      "fat": 0.1,
+      "fibre": 1.7
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 100,
+      "piece": 140
+    }
+  },
+  {
+    "id": "bottle-gourd",
+    "en": "Bottle Gourd",
+    "ne": "लौका",
+    "category": "produce",
+    "per100": {
+      "calories": 14,
+      "protein": 0.6,
+      "carbs": 3.4,
+      "fat": 0,
+      "fibre": 0.5
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 100
+    }
+  },
+  {
+    "id": "bitter-gourd",
+    "en": "Bitter Gourd",
+    "ne": "करेला",
+    "category": "produce",
+    "per100": {
+      "calories": 17,
+      "protein": 1,
+      "carbs": 3.7,
+      "fat": 0.2,
+      "fibre": 2.8
+    },
+    "portions": {
+      "bowl": 120,
+      "serving": 100
+    }
+  },
+  {
+    "id": "okra",
+    "en": "Okra",
+    "ne": "भिण्डी",
+    "category": "produce",
+    "per100": {
+      "calories": 33,
+      "protein": 1.9,
+      "carbs": 7.5,
+      "fat": 0.2,
+      "fibre": 3.2
+    },
+    "portions": {
+      "bowl": 105,
+      "serving": 100,
+      "piece": 12
+    }
+  },
+  {
+    "id": "eggplant",
+    "en": "Eggplant",
+    "ne": "भण्टा",
+    "category": "produce",
+    "per100": {
+      "calories": 25,
+      "protein": 1,
+      "carbs": 6,
+      "fat": 0.2,
+      "fibre": 3
+    },
+    "portions": {
+      "bowl": 95,
+      "serving": 100
+    }
+  },
+  {
+    "id": "green-beans",
+    "en": "Green Beans",
+    "ne": "सिमी",
+    "category": "produce",
+    "per100": {
+      "calories": 31,
+      "protein": 1.8,
+      "carbs": 7,
+      "fat": 0.2,
+      "fibre": 2.7
+    },
+    "portions": {
+      "bowl": 110,
+      "serving": 100
+    }
+  },
+  {
+    "id": "taro-corm-cooked",
+    "en": "Taro Corm, Cooked",
+    "ne": "उसिनेको पिँडालु",
+    "category": "produce",
+    "per100": {
+      "calories": 142,
+      "protein": 0.5,
+      "carbs": 35,
+      "fat": 0.1,
+      "fibre": 5.1
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 100,
+      "piece": 70
+    }
+  },
+  {
+    "id": "tomato-achar",
+    "en": "Tomato Achar",
+    "ne": "गोलभेँडाको अचार",
+    "category": "sides",
+    "per100": {
+      "calories": 59,
+      "protein": 1.4,
+      "carbs": 6,
+      "fat": 3.2,
+      "fibre": 1.5
+    },
+    "portions": {
+      "serving": 30
+    }
+  },
+  {
+    "id": "sesame-aloo-achar",
+    "en": "Sesame Aloo Achar",
+    "ne": "तिलको आलु अचार",
+    "category": "sides",
+    "per100": {
+      "calories": 151,
+      "protein": 3.4,
+      "carbs": 18,
+      "fat": 7.4,
+      "fibre": 3.2
+    },
+    "portions": {
+      "bowl": 125,
+      "serving": 80
+    }
+  },
+  {
+    "id": "radish-achar",
+    "en": "Radish Achar",
+    "ne": "मूलाको अचार",
+    "category": "sides",
+    "per100": {
+      "calories": 73,
+      "protein": 1.8,
+      "carbs": 7,
+      "fat": 4.4,
+      "fibre": 2.1
+    },
+    "portions": {
+      "serving": 35
+    }
+  },
+  {
+    "id": "gundruk-sadheko",
+    "en": "Gundruk Sadheko",
+    "ne": "गुन्द्रुक साँधेको",
+    "category": "sides",
+    "per100": {
+      "calories": 116,
+      "protein": 5,
+      "carbs": 12,
+      "fat": 5.4,
+      "fibre": 5
+    },
+    "portions": {
+      "serving": 55
+    }
+  },
+  {
+    "id": "cucumber-achar",
+    "en": "Cucumber Achar",
+    "ne": "काँक्रोको अचार",
+    "category": "sides",
+    "per100": {
+      "calories": 82,
+      "protein": 2,
+      "carbs": 6,
+      "fat": 5.7,
+      "fibre": 1.7
+    },
+    "portions": {
+      "serving": 55
+    }
+  },
+  {
+    "id": "timmur-chutney",
+    "en": "Timmur Chutney",
+    "ne": "टिमुरको चटनी",
+    "category": "sides",
+    "per100": {
+      "calories": 76,
+      "protein": 2,
+      "carbs": 9,
+      "fat": 3.7,
+      "fibre": 2.4
+    },
+    "portions": {
+      "serving": 25
+    }
+  },
+  {
+    "id": "raw-mango-achar",
+    "en": "Raw Mango Achar",
+    "ne": "काँचो आँपको अचार",
+    "category": "sides",
+    "per100": {
+      "calories": 124,
+      "protein": 1.1,
+      "carbs": 13,
+      "fat": 8.1,
+      "fibre": 2.2
+    },
+    "portions": {
+      "serving": 25
+    }
+  },
+  {
+    "id": "juju-dhau",
+    "en": "Juju Dhau",
+    "ne": "जुजु धौ",
+    "category": "sides",
+    "per100": {
+      "calories": 114,
+      "protein": 4.2,
+      "carbs": 13,
+      "fat": 5,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 150,
+      "serving": 120
+    }
+  },
+  {
+    "id": "plain-dahi",
+    "en": "Plain Dahi",
+    "ne": "सादा दही",
+    "category": "sides",
+    "per100": {
+      "calories": 62,
+      "protein": 3.5,
+      "carbs": 4.7,
+      "fat": 3.3,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 155,
+      "serving": 135
+    }
+  },
+  {
+    "id": "paneer",
+    "en": "Paneer",
+    "ne": "पनीर",
+    "category": "sides",
+    "per100": {
+      "calories": 265,
+      "protein": 18,
+      "carbs": 3,
+      "fat": 20,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 130,
+      "serving": 85,
+      "piece": 25
+    }
+  },
+  {
+    "id": "chhurpi-soft",
+    "en": "Chhurpi (Soft)",
+    "ne": "नरम छुर्पी",
+    "category": "sides",
+    "per100": {
+      "calories": 172,
+      "protein": 22,
+      "carbs": 4,
+      "fat": 7.5,
+      "fibre": 0
+    },
+    "portions": {
+      "serving": 60,
+      "piece": 25
+    }
+  },
+  {
+    "id": "ghee",
+    "en": "Ghee",
+    "ne": "घिउ",
+    "category": "sides",
+    "per100": {
+      "calories": 900,
+      "protein": 0,
+      "carbs": 0,
+      "fat": 100,
+      "fibre": 0
+    },
+    "portions": {
+      "serving": 5
+    }
+  },
+  {
+    "id": "milk-chiya",
+    "en": "Milk Chiya",
+    "ne": "दूध चिया",
+    "category": "drinks",
+    "per100": {
+      "calories": 44,
+      "protein": 1.2,
+      "carbs": 6.6,
+      "fat": 1.3,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 180
+    }
+  },
+  {
+    "id": "black-tea-unsweetened",
+    "en": "Black Tea, Unsweetened",
+    "ne": "चिनीबिनाको कालो चिया",
+    "category": "drinks",
+    "per100": {
+      "calories": 1,
+      "protein": 0,
+      "carbs": 0.3,
+      "fat": 0,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 180,
+      "serving": 180
+    }
+  },
+  {
+    "id": "sweet-lassi",
+    "en": "Sweet Lassi",
+    "ne": "गुलियो लस्सी",
+    "category": "drinks",
+    "per100": {
+      "calories": 84,
+      "protein": 2.5,
+      "carbs": 13,
+      "fat": 2.5,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 220,
+      "serving": 220
+    }
+  },
+  {
+    "id": "mohi",
+    "en": "Mohi",
+    "ne": "मोही",
+    "category": "drinks",
+    "per100": {
+      "calories": 31,
+      "protein": 2.1,
+      "carbs": 3.4,
+      "fat": 1,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 220,
+      "serving": 220
+    }
+  },
+  {
+    "id": "whole-cow-milk",
+    "en": "Whole Cow Milk",
+    "ne": "गाईको दूध",
+    "category": "drinks",
+    "per100": {
+      "calories": 61,
+      "protein": 3.2,
+      "carbs": 4.8,
+      "fat": 3.3,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 220,
+      "serving": 220
+    }
+  },
+  {
+    "id": "buffalo-milk",
+    "en": "Buffalo Milk",
+    "ne": "भैँसीको दूध",
+    "category": "drinks",
+    "per100": {
+      "calories": 97,
+      "protein": 3.8,
+      "carbs": 5.2,
+      "fat": 6.9,
+      "fibre": 0
+    },
+    "portions": {
+      "bowl": 220,
+      "serving": 220
+    }
+  },
+  {
+    "id": "lemon-water-sweetened",
+    "en": "Lemon Water, Sweetened",
+    "ne": "चिनी हालेको कागती पानी",
+    "category": "drinks",
+    "per100": {
+      "calories": 28,
+      "protein": 0.1,
+      "carbs": 7,
+      "fat": 0,
+      "fibre": 0.1
+    },
+    "portions": {
+      "bowl": 220,
+      "serving": 220
+    }
+  }
+]
