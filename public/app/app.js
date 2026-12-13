@@ -634,7 +634,8 @@ function more(){
       ['more','',tr('Language','भाषा'),'language'],
       ['sun','',tr('Appearance','रूप'),'appearance'],
       ['bag','#backup',tr('Backup and restore','ब्याकअप र पुनर्स्थापना')],
-      ['more','#settings',tr('Privacy and settings','गोपनीयता र सेटिङ')]
+      ['more','#settings',tr('Privacy and settings','गोपनीयता र सेटिङ')],
+      ['user','#privacy',tr('Privacy policy','गोपनीयता नीति')]
     ])+'</div>';
 }
 function calculators(){

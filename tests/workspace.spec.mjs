@@ -169,6 +169,8 @@ test('old URLs redirect to modern calculators, planner and English/Nepali recipe
   expect((await page.request.get('/legacy/planner/page.html')).status()).toBe(404);
   await page.goto('/#more');
   await expect(page.getByRole('link',{name:/Original|Legacy|Previous Version|Old Website/i})).toHaveCount(0);
+  await page.getByRole('link',{name:'Privacy policy',exact:true}).click();
+  await expect(page).toHaveURL(/#privacy$/);
 });
 
 test('planner immediately shows suggestions and keeps them available for incomplete and safety profiles',async({page,context})=>{
