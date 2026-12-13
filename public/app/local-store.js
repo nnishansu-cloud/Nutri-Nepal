@@ -1,3 +1,4 @@
+import {barcodeKey,validProduct} from './barcode-data.js';
 import {idPattern, kinds, validateRecord} from './record-schema.js';
 
 const format = 'nutrinepal-local-v1';
@@ -7,6 +8,8 @@ const allowedId = id => typeof id === 'string' && idPattern.test(id) &&
   !['__proto__', 'constructor', 'prototype'].includes(id);
 
 function validEntry({id,kind,body}) {
+  if(kind==='barcode-product')return validProduct(body)&&id==='barcode-'+barcodeKey(body.barcode)&&
+    typeof body.favorite==='boolean'&&JSON.stringify(body).length<=16000;
   if(id==='appearance')return kind==='appearance'&&['light','dark'].includes(body?.theme)&&['en','ne'].includes(body?.language);
   return allowedId(id) && kinds.includes(kind) && (id === 'profile') === (kind === 'profile') &&
     validateRecord(kind,body) && JSON.stringify(body).length <= 100000 &&

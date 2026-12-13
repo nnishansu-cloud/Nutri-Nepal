@@ -1,3 +1,4 @@
+import {barcodeNumber,mealTypes,metricKeys} from './barcode-data.js';
 export const kinds = [
     'profile',
     'water',
@@ -79,6 +80,14 @@ export function validateRecord(kind, data) {
         case 'activity':
             return number(data.steps, 0, 100000) && number(data.minutes, 0, 1440) && safeString(data.name, 80);
         case 'meal':
+            if(data.source==='barcode'){
+                return typeof data.barcode==='string'&&barcodeNumber(data.barcode)===data.barcode&&
+                    safeString(data.name,100)&&Boolean(data.name.trim())&&mealTypes.includes(data.meal)&&
+                    ['g','ml'].includes(data.unit)&&number(data.amount,0.1,3000)&&
+                    (data.unit==='g'?data.grams===data.amount:data.grams===null)&&
+                    metricKeys.every(key=>data[key]===null||number(data[key],0,key==='calories'?15000:1200))&&
+                    (data.photo==null||safeString(data.photo,85000)&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data.photo));
+            }
             return safeString(data.name, 100) && Boolean(data.name) && nutrition(data) && number(data.grams, 1, 3000) && (data.photo == null || safeString(data.photo, 85000) && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data.photo));
         case 'plan':
             return Array.isArray(data.meals) && data.meals.length <= 7 && data.meals.every((meal)=>record(meal) && typeof meal.food === 'string' && idPattern.test(meal.food) && safeString(meal.slot, 24) && /^\d{2}:\d{2}$/.test(String(meal.time)) && number(meal.grams, 1, 800));

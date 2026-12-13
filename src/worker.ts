@@ -1,3 +1,4 @@
+import {productLookup} from './product.ts';
 import { idPattern, kinds, validateRecord } from './domain.ts';
 import { passkey } from './passkeys.ts';
 import paths from './legacy-paths.json' with {type:'json'};
@@ -165,8 +166,9 @@ async function api(request:Request,env:Env,url:URL) {
 }
 
 export default {
-  async fetch(request:Request,env:Env): Promise<Response> {
+  async fetch(request:Request,env:Env,ctx?:ExecutionContext): Promise<Response> {
     const url=new URL(request.url);
+    if(url.pathname.startsWith('/api/product/'))return productLookup(request,url,ctx);
     if (url.pathname.startsWith('/api/')) {
       try { return await api(request,env,url); } catch { return fail('Service temporarily unavailable',503); }
     }
@@ -175,8 +177,9 @@ export default {
     if (['/','/app','/app/','/app/index.html'].includes(url.pathname)) {
       const response=await asset('/app/index.html');
       const headers=new Headers(response.headers);
-      headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'");
+      headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob: https://images.openfoodfacts.org; script-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'");
       headers.set('X-Robots-Tag','noindex, nofollow');
+      headers.set('Permissions-Policy','camera=(self), microphone=()');
       headers.set('Referrer-Policy','no-referrer');
       headers.set('X-Content-Type-Options','nosniff');
       return new Response(response.body,{status:response.status,headers});

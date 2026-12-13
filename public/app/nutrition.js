@@ -26,7 +26,7 @@ export function estimate(profile,kg=profile?.weight){
   return {bmr:Math.round(bmr),tdee:Math.round(tdee),calories,protein,fat,carbs:Math.round((calories-protein*4-fat*9)/4),fibre:Math.round(calories*.014)};
 }
 export const scale=(values,grams)=>Object.fromEntries(nutrients.map(k=>[k,round((Number(values[k])||0)*grams/100)]));
-export const sum=rows=>Object.fromEntries(nutrients.map(k=>[k,round(rows.reduce((total,row)=>total+(Number(row[k])||0),0))]));
+export const sum=rows=>Object.fromEntries(nutrients.map(k=>[k,rows.some(row=>row[k]===null)?null:round(rows.reduce((total,row)=>total+(Number(row[k])||0),0))]));
 export function goalProgress(start,current,target){
   if(!target||start===target)return null;
   return Math.max(0,Math.min(100,Math.round((current-start)/(target-start)*100)));

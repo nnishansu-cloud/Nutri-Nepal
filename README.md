@@ -12,7 +12,7 @@ npx wrangler d1 migrations apply nutrinepal-v2-staging --local
 npm run dev
 ```
 
-Open http://localhost:8787. The public dashboard opens without an account. Set up a profile for personal targets and meal plans. More contains recipes, the diary, the nutrition-label scanner, groceries and Settings. Existing private-account holders can explicitly unlock their account from Settings.
+Open http://localhost:8787. The public dashboard opens without an account. Set up a profile for personal targets and meal plans. More contains recipes, the diary, the barcode scanner, groceries and Settings. Existing private-account holders can explicitly unlock their account from Settings.
 
 ```sh
 npm run lint
@@ -45,7 +45,7 @@ The Worker verifies WebAuthn origin, relying party, challenge and required user 
 
 Sessions use opaque tokens with hashed database values and Secure, HttpOnly, SameSite cookies. Sensitive API responses are excluded from HTTP and service worker caches. Private data is scoped to the signed-in account, with prepared queries and scoped professional consent. Account export stays in the browser; erasure requires a fresh passkey assertion. Offline storage is opt-in, browser-local and subject to OS/browser storage management. Other people who can use the same unlocked browser profile can access its offline storage.
 
-Sync uses revision checks, stable record IDs, mutation IDs and tombstones. Visible windows poll every 15 seconds and on reconnect or refocus. A rejected concurrent update requires choosing a copy in Settings. Successful changes appear on other open sessions without manually reloading. OCR runs English Tesseract on the device after downloading same-origin assets. It requires users to review the numbers and serving basis. The first OCR download is approximately 7 MB. Meal photos use a separately confirmed manual food identity and a bounded compressed JPEG. Keep staging test images nonsensitive.
+Sync uses revision checks, stable record IDs, mutation IDs and tombstones. Visible windows poll every 15 seconds and on reconnect or refocus. A rejected concurrent update requires choosing a copy in Settings. Successful changes appear on other open sessions without manually reloading. Barcode decoding uses the Apache-licensed ZXing software decoder, loaded on the first camera or photo scan. The app sends only a product code to its same-origin lookup endpoint; it does not send camera frames or diary records to Open Food Facts. The Worker uses the documented Open Food Facts product endpoint with an identifying User-Agent and project contact URL. It caches found products for 24 hours and misses for 30 minutes per Cloudflare cache location, deduplicates in-flight lookups and limits upstream requests per runtime instance. Open Food Facts may enforce its own rate limits. The on-device cache holds up to 128 fetched products. Custom products and favourites are included in the local workspace backup. Product data is attributed to Open Food Facts under ODbL, and images are attributed under CC BY-SA 3.0. Product coverage varies by country. Users review serving measurements and can leave nutrition fields blank. Meal photos use a separately confirmed manual food identity and a bounded compressed JPEG. Keep staging test images nonsensitive.
 
 ## Staging deployment and rollback
 

@@ -212,37 +212,55 @@ test('planner immediately shows suggestions and keeps them available for incompl
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test('local OCR saves reviewed values and V2 plans generate meal logs and groceries',async({browser,baseURL})=>{
+test('manual barcode, unknown product, diary totals and V2 grocery workflow',async({browser,baseURL})=>{
   const session=await device(browser,baseURL);
   try{
     await fillProfile(session.page,'QA Scanner');
+    await session.page.route('**/api/product/**',route=>route.fulfill({status:404,json:{error:'not_found'}}));
     await session.page.goto('/#scanner');
-    const image=await session.page.evaluate(()=>{
-      const canvas=document.createElement('canvas');canvas.width=900;canvas.height=500;
-      const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,900,500);
-      context.fillStyle='#111';context.font='bold 40px sans-serif';
-      ['NUTRITION INFORMATION','Average quantity per 100 g','Energy 210 kcal','Protein 12 g','Total Fat 6 g','Carbohydrate 26 g','Fibre 4 g'].forEach((line,index)=>context.fillText(line,30,(index+1)*64));
-      return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await session.page.locator('input[type=file]').focus();
-    await session.page.locator('input[type=file]').setInputFiles({name:'nutrition-label.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
-    await session.page.getByRole('button',{name:'Read label'}).click();
-    const dialog=session.page.getByRole('dialog');
-    await expect(dialog.getByLabel('Protein',{exact:true})).toHaveValue('12',{timeout:35000});
-    await expect(dialog.getByLabel('kcal',{exact:true})).toHaveValue('210');
-    await dialog.getByLabel('Food name').fill('QA Food');
-    await dialog.getByRole('button',{name:'Save'}).click();
-    await expect(dialog).not.toBeVisible();
+    await session.page.getByLabel('Barcode number').fill('7777159482737');
+    await session.page.getByRole('button',{name:'Look up product'}).click();
+    await expect(session.page.getByRole('status').filter({hasText:'Product not found'})).toBeVisible();
+    await session.page.getByRole('button',{name:'Enter product details'}).click();
+    await session.page.getByLabel('Product name').fill('QA drink');
+    await session.page.getByLabel('Measurement basis').selectOption('ml');
+    await session.page.getByLabel('Calories (kcal)',{exact:true}).fill('50');
+    await session.page.getByLabel('Protein (g)',{exact:true}).fill('2');
+    await session.page.getByLabel('Serving size',{exact:true}).fill('250');
+    await session.page.getByLabel('Servings consumed').fill('2');
+    await session.page.getByLabel('Meal',{exact:true}).selectOption('lunch');
+    await expect(session.page.locator('.barcode-table').getByRole('row').filter({hasText:'Calories (kcal)'})).toContainText('250');
+    await session.page.getByRole('button',{name:'Add to Food Diary'}).click();
+    await expect(session.page.getByRole('link',{name:'View Food Diary'})).toBeVisible();
+    await session.page.getByRole('link',{name:'View Food Diary'}).click();
+    await expect(session.page.getByText(/500 ml · Lunch · 250 kcal/)).toBeVisible();
+    await expect(session.page.getByText(/missing nutrition values/)).toBeVisible();
+    await session.page.getByRole('button',{name:'Edit',exact:true}).click();
+    await session.page.getByRole('dialog').getByLabel('Food name').fill('QA drink edited');
+    await session.page.getByRole('dialog').getByRole('button',{name:'Save'}).click();
+    await expect(session.page.getByText('QA drink edited')).toBeVisible();
+    await session.page.goto('/#scanner');
+    await session.page.getByLabel('Barcode number').fill('7777159482737');
+    await session.page.getByRole('button',{name:'Look up product'}).click();
+    await expect(session.page.getByLabel('Product name')).toHaveValue('QA drink');
+    await session.page.getByRole('button',{name:'Save to Favourites'}).click();
+    await expect(session.page.getByText('Saved to favourites on this device.')).toBeVisible();
     await session.page.goto('/#diet');
     await session.page.getByRole('button',{name:'7 days',exact:true}).click();
     await session.page.getByRole('dialog').getByRole('button',{name:'Generate plan'}).click();
     await expect(session.page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(3);
     await session.page.getByRole('button',{name:'Mark as eaten'}).first().click();
     await session.page.goto('/#diary');
-    await expect(session.page.getByRole('button',{name:'Copy',exact:true})).toHaveCount(1);
+    await expect(session.page.getByRole('button',{name:'Copy',exact:true})).toHaveCount(2);
     await session.page.goto('/#grocery');
     await session.page.getByRole('button',{name:'7 days',exact:true}).click();
+    await expect(session.page.getByText('Grocery list updated.',{exact:true})).toBeVisible();
     await expect(session.page.getByRole('button',{name:'Mark purchased'}).first()).toBeVisible();
+    await session.page.goto('/#diary');
+    const scanned=session.page.locator('article').filter({hasText:'QA drink edited'});
+    await scanned.getByRole('button',{name:'Delete'}).click();
+    await session.page.getByRole('dialog').getByRole('button',{name:'Delete'}).click();
+    await expect(scanned).toHaveCount(0);
 
   } finally {
     await cleanup(session);
@@ -362,8 +380,8 @@ test('personalised dashboard hierarchy, every quick action, and viewport capture
     await shortcuts.getByRole('button',{name:'I took a movement break'}).click();
     await expect.poll(async()=> (await rpc('changes')).data.records.some(record=>record.kind==='habit'&&record.body?.done)).toBe(true);
     await expect.poll(async()=> (await rpc('changes')).data.records.some(record=>record.kind==='activity'&&record.body?.steps===320)).toBe(true);
-    await shortcuts.getByRole('link',{name:'Scan label'}).click();
-    await expect(page.getByRole('heading',{name:'Food scanner',exact:true})).toBeVisible();
+    await shortcuts.getByRole('link',{name:'Barcode Scanner'}).click();
+    await expect(page.getByRole('heading',{name:'Barcode Scanner',exact:true})).toBeVisible();
     await page.goto('/#home');
     await shortcuts.getByRole('link',{name:'Grocery list'}).click();
     await expect(page.getByRole('heading',{name:'Grocery list',exact:true})).toBeVisible();
@@ -448,4 +466,110 @@ test('anonymous dashboard, local records, offline replay and validated backup re
     expect(apiRequests).toEqual([]);
     expect(errors).toEqual([]);
   }finally{await context.close();}
+});
+
+const knownBarcode='3017620422003';
+const knownProduct={
+  barcode:knownBarcode,source:'openfoodfacts',name:'Nutella fixture',brand:'Ferrero',unit:'g',
+  serving:{amount:15,unit:'g',label:'15 g'},per100:{calories:539,protein:6.3,carbs:57.5,sugar:56.3,fat:30.9,saturatedFat:10.6,fibre:null,sodium:null,salt:0.107},
+  allergens:['en:milk'],ingredients:'Sugar, hazelnuts, milk',markets:[]
+};
+
+function barcodeBits(code){
+  const odd=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+  const even=['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+  const parity=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'][Number(code[0])];
+  const left=Array.from(code.slice(1,7),(digit,i)=>(parity[i]==='L'?odd:even)[digit]).join('');
+  const right=Array.from(code.slice(7),digit=>odd[digit].replace(/[01]/g,bit=>bit==='1'?'0':'1')).join('');
+  return '00000000000000000000'+'101'+left+'01010'+right+'101'+'00000000000000000000';
+}
+
+function barcodeFixture({bits,mode}){
+  const canvas=document.createElement('canvas');
+  canvas.width=bits.length*5;
+  canvas.height=260;
+  const context=canvas.getContext('2d');
+  context.fillStyle='white';
+  context.fillRect(0,0,canvas.width,canvas.height);
+  context.fillStyle='black';
+  [...bits].forEach((bit,index)=>{if(bit==='1')context.fillRect(index*5,50,5,160);});
+  if(mode==='png')return canvas.toDataURL().split(',')[1];
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+    const stream=canvas.captureStream(15);
+    window.testTrack=stream.getVideoTracks()[0];
+    if(mode==='blank'){
+      window.testTrack.getCapabilities=()=>({torch:true});
+      window.testTrack.applyConstraints=async options=>{window.testTorch=options.advanced[0].torch;};
+    }
+    window.testRedraw=setInterval(()=>context.fillRect(0,0,1,1),70);
+    return stream;
+  }});
+}
+
+test('ZXing decodes real retail barcode artwork from a photo and live video, then stops the stream',async({page})=>{
+  let lookups=0;
+  await page.route('**/api/product/**',route=>{
+    expect(route.request().url()).toContain(knownBarcode);
+    lookups++;
+    return route.fulfill({json:{product:knownProduct}});
+  });
+  await page.goto('/#scanner');
+  await expect(page.getByRole('heading',{name:'Barcode Scanner',exact:true})).toBeVisible();
+  const png=await page.evaluate(barcodeFixture,{bits:barcodeBits(knownBarcode),mode:'png'});
+  await page.getByLabel('Barcode photo').setInputFiles({name:'ean13.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.getByRole('button',{name:'Decode photo'}).click();
+  await expect(page.getByLabel('Product name')).toHaveValue('Nutella fixture');
+  expect(lookups).toBe(1);
+
+  await page.evaluate(barcodeFixture,{bits:barcodeBits(knownBarcode),mode:'camera'});
+  await page.getByRole('button',{name:'Start rear camera'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.testTrack?.readyState),{timeout:12000}).toBe('ended');
+  await expect(page.getByLabel('Product name')).toHaveValue('Nutella fixture');
+  expect(lookups).toBe(1);
+  await page.evaluate(()=>{clearInterval(window.testRedraw);});
+  await page.evaluate(barcodeFixture,{bits:'0'.repeat(135),mode:'blank'});
+  await page.getByRole('button',{name:'Start rear camera'}).click();
+  await expect(page.getByRole('button',{name:'Flashlight'})).toBeVisible();
+  await page.getByRole('button',{name:'Flashlight'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.testTorch)).toBe(true);
+  await page.getByRole('navigation').getByRole('link',{name:'Home',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.testTrack?.readyState)).toBe('ended');
+  await page.evaluate(()=>{clearInterval(window.testRedraw);});
+});
+
+test('scanner handles permissions, duplicate lookup, network failure and offline cache',async({page,context})=>{
+  let lookups=0;
+  await page.route('**/api/product/**',route=>{
+    lookups++;
+    return route.request().url().endsWith(knownBarcode)?route.fulfill({json:{product:knownProduct}}):route.abort();
+  });
+  await page.goto('/#scanner');
+  await expect(page.getByRole('heading',{name:'Barcode Scanner',exact:true})).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{throw new DOMException('Denied','NotAllowedError');}});
+  });
+  await page.getByRole('button',{name:'Start rear camera'}).click();
+  await expect(page.locator('#barcode-status')).toContainText('permission was denied');
+  const input=page.getByLabel('Barcode number'),button=page.getByRole('button',{name:'Look up product'});
+  await input.fill(knownBarcode);
+  await button.click();
+  await expect(page.getByLabel('Product name')).toHaveValue('Nutella fixture');
+  await button.click();
+  expect(lookups).toBe(1);
+  await input.fill('7777159482737');
+  await button.click();
+  await expect(page.getByRole('button',{name:'Retry lookup'})).toBeVisible();
+  await expect(page.locator('#barcode-status')).toContainText('Could not reach');
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.goto('/?offline-barcode=1#scanner');
+  await input.fill(knownBarcode);
+  await button.click();
+  await expect(page.getByLabel('Product name')).toHaveValue('Nutella fixture');
+  await expect(page.locator('#barcode-status')).toContainText('Cached product');
+  expect(lookups).toBe(2);
+  await input.fill('7777159482737');
+  await button.click();
+  await expect(page.locator('#barcode-status')).toContainText('not cached');
+  await expect(page.getByRole('button',{name:'Enter product details'})).toBeVisible();
 });

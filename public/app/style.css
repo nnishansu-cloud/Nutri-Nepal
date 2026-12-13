@@ -321,3 +321,26 @@ details summary { cursor: pointer }
 .plan-macros .stack{margin-top:12px}
 #main[data-page=diet] > .card{margin-bottom:12px}
 #calculator-result{margin-top:12px}
+
+.scan-card{max-width:660px;margin-inline:auto}
+.scan-preview{position:relative;aspect-ratio:16/9;min-height:176px;background:#20172b;border:1px solid var(--antique);border-radius:18px;overflow:hidden;color:#fff;display:grid;place-items:center}
+.scan-preview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.scan-preview.is-live video{opacity:1}
+.scan-preview p{position:absolute;bottom:7px;margin:0;max-width:94%;background:#20172be8;border-radius:20px;padding:4px 10px;font-size:.76rem;text-align:center}
+.scan-frame{position:absolute;inset:24% 9%;border:2px solid var(--champagne);border-radius:13px;overflow:hidden}
+.scan-frame span{display:none;position:absolute;left:4%;right:4%;height:2px;top:50%;background:var(--champagne);box-shadow:0 0 10px var(--champagne)}
+.scan-preview.is-live .scan-frame span{display:block}
+@media(prefers-reduced-motion:no-preference){.scan-preview.is-live .scan-frame span{animation:barcode-line 2.3s ease-in-out infinite alternate}@keyframes barcode-line{from{top:12%}to{top:88%}}}
+.scan-card form{margin-block:12px;gap:7px}
+.scan-card form>button{justify-self:start}
+.barcode-result{background:var(--ivory);border-top:2px solid var(--champagne)}
+.barcode-product-photo{width:100px;height:100px;object-fit:contain;background:white;border-radius:14px;float:inline-end;margin:0 0 8px 8px}
+.barcode-result form{clear:both}
+.barcode-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.barcode-table{width:100%;border-collapse:collapse;font-size:.79rem;table-layout:fixed}
+.barcode-table th,.barcode-table td{text-align:end;padding:6px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.barcode-table th:first-child{text-align:start;width:39%}
+.barcode-table thead{color:var(--purple)}
+#barcode-status{min-height:1.35em;color:var(--purple);font-weight:700}
+.barcode-fields label,.barcode-fields input,.barcode-fields select {min-inline-size:0}
+.barcode-fields input,.barcode-fields select {max-inline-size:100%}

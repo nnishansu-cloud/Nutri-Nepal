@@ -66,11 +66,36 @@ test('additive migrations preserve legacy rows and cascade account data',()=>{
   db.close();
 });
 
-test('nutrition label parser selects per-100-gram values and converts kilojoules',async()=>{
-  const {parseLabel}=await import('../public/app/ocr.js');
-  const parsed=parseLabel('Per serving Per 100 g\nEnergy 400 kJ 800 kJ\nProtein 3 g 6 g\nFat, total 2.5 g 5 g\nSaturated fat 1 g 2 g\nCarbohydrate 10 g 20 g\nFibre 2 g 4 g');
-  assert.equal(parsed.per100,true);
-  assert.deepEqual(parsed.values,{calories:191.2,protein:6,fat:5,carbs:20,fibre:4});
+test('barcode validation supports retail formats and expands UPC-E',async()=>{
+  const {barcodeNumber,barcodeKey}=await import('../public/app/barcode-data.js');
+  assert.equal(barcodeNumber('3017620422003'),'3017620422003');
+  assert.equal(barcodeNumber('96385074'),'96385074');
+  assert.equal(barcodeNumber('036000291452'),'036000291452');
+  assert.equal(barcodeNumber('04252614','UPC_E'),'042100005264');
+  assert.equal(barcodeNumber('10036000291459'),'10036000291459');
+  assert.equal(barcodeNumber('3017620422004'),null);
+  assert.equal(barcodeKey('0036000291452'),barcodeKey('036000291452'));
+});
+
+test('barcode serving nutrition preserves missing values, converts kJ and keeps volume separate',async()=>{
+  const {normalizeProduct,calculatePortion}=await import('../public/app/barcode-data.js');
+  const drink=normalizeProduct('3017620422003',{product_name:'Test drink',serving_size:'250 ml',nutrition_data_per:'100g',
+    image_front_url:'https://untrusted.example/product.jpg',countries_tags:['en:australia'],
+    nutriments:{'energy-kj_100g':418.4,proteins_100g:3,carbohydrates_100g:10,fat_100g:0,sodium_100g:0.04,salt_100g:0.1}});
+  assert.equal(drink.unit,'ml');
+  assert.equal(drink.serving.amount,250);
+  assert.equal(drink.image,'');
+  assert.deepEqual(drink.markets,['AU']);
+  const portion=calculatePortion(drink.per100,250,2);
+  assert.equal(portion.calories,500);
+  assert.equal(portion.protein,15);
+  assert.equal(portion.sodium,0.2);
+  assert.equal(portion.fat,0);
+  assert.equal(portion.sugar,null);
+  assert.equal(portion.fibre,null);
+  assert.equal(sum([{calories:150},{calories:null}]).calories,null);
+  assert.equal(validateRecord('meal',{...portion,source:'barcode',date:'2026-12-13',name:'Test drink',barcode:drink.barcode,
+    amount:500,unit:'ml',grams:null,meal:'lunch'}),true);
 });
 
 test('weight dashboard reports gain, loss and maintenance independently',async()=>{

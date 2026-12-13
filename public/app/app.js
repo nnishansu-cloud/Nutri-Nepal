@@ -1,7 +1,8 @@
+import {metricKeys} from './barcode-data.js';
 import {calculateNutrition} from './tools.js';
 import {olderDeviceData,compatibleHistory} from './older-data.js';
 import {LocalWorkspace} from './local-store.js';
-import {parseLabel} from './ocr.js';
+import {mountScanner,scannerMarkup} from './barcode-scanner.js';
 import {api,Workspace} from './store.js';
 import {estimate,generatePlan,mealOptions,plannerMode,weightGoal,localDay,nutrients,scale,shift,sum} from './nutrition.js';
 
@@ -39,13 +40,14 @@ const msg=(en,ne)=>'<p class="muted">'+escape(tr(en,ne))+'</p>';
 const field=(name,title,value='',type='text',attrs='')=>'<label>'+escape(title)+'<input name="'+name+'" type="'+type+'" value="'+escape(value)+'" '+attrs+'></label>';
 const select=(name,title,options,value)=>'<label>'+escape(title)+'<select name="'+name+'">'+options.map(([key,text])=>'<option value="'+escape(key)+'" '+(key===value?'selected':'')+'>'+escape(text)+'</option>').join('')+'</select></label>';
 const form=(body,caption=label('save'),className='')=>'<form class="'+className+'">'+body+'<button type="submit">'+escape(caption)+'</button><p class="error" role="alert"></p></form>';
-const route=()=>location.hash.slice(1).split('/')[0]||'home';
+const route=()=>location.hash.slice(1).split(/[/?]/)[0]||'home';
 function toast(value){$('#toast').textContent=value;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',3600);}
+let disposeScanner;
 let ready=false,recipes=[],foods=[],selected='',query='',planSeed=0,deferredRender=false,renderedDay;
 function workspaceChanged(changed){
   updateStatus();
-  if (changed!==false&&ready) {
-    if ($('#main').contains(document.activeElement)||$('#dialog').open||$('#scan-form input')?.files.length)deferredRender=true;
+  if (changed!==false&&ready&&route()!=='scanner') {
+    if ($('#main').contains(document.activeElement)||$('#dialog').open)deferredRender=true;
     else render();
   }
 }
@@ -58,7 +60,7 @@ const rows=(kind,date)=>store.all(kind).filter(row=>!date||row.body.date===date)
 const values=(kind,date)=>rows(kind,date).map(row=>row.body);
 const current=()=>values('weight')[0]?.kg??profile()?.weight;
 const targets=()=>profile()&&estimate(profile(),current());
-const pt=key=>({calories:'kcal',protein:tr('Protein','प्रोटिन'),carbs:tr('Carbs','कार्बोहाइड्रेट'),fat:tr('Fat','बोसो'),fibre:tr('Fibre','फाइबर')})[key];
+const pt=key=>({sugar:tr('Sugar','चिनी'),saturatedFat:tr('Saturated fat','संतृप्त बोसो'),sodium:tr('Sodium (g)','सोडियम (g)'),salt:tr('Salt','नुन'),calories:'kcal',protein:tr('Protein','प्रोटिन'),carbs:tr('Carbs','कार्बोहाइड्रेट'),fat:tr('Fat','बोसो'),fibre:tr('Fibre','फाइबर')})[key];
 const list=(kind,formatter,date)=>rows(kind,date).map(row=>'<div class="row"><div>'+formatter(row.body)+'</div><div class="actions">'+action('edit',label('edit'),row.id,true)+action('delete',label('remove'),row.id,true)+'</div></div>').join('')||msg('No records yet.','रेकर्डहरू छैनन्।');
 function updateStatus(){ $('#status').textContent=store.user ? tr(store.status,({Syncing:'सिंक हुँदैछ',Synced:'सिंक भयो',Offline:'अफलाइन',Failed:'सिंक असफल'})[store.status]) : tr('On this device','यो उपकरणमा'); }
 function modal(title,body,submit){
@@ -195,12 +197,13 @@ function spark(items,key,interactive=false){
   return '<svg class="chart" viewBox="0 0 300 115" role="img" aria-label="'+escape(numbers.join(', '))+'"><polyline points="'+points.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'+points.map((point,i)=>{const [x,y]=point.split(',');return '<circle tabindex="0" cx="'+x+'" cy="'+y+'" r="5" fill="currentColor"><title>'+escape(items[i].date+' · '+numbers[i])+'</title></circle>';}).join('')+'</svg>';
 }
 function macros(n,t){
- return '<div class="stack">'+nutrients.map(key=>'<div><div class="row"><small>'+pt(key)+'</small><strong>'+fmt.format(n[key])+(t?' / '+fmt.format(t[key]):'')+'</strong></div>'+(t?'<progress aria-label="'+pt(key)+'" value="'+Math.min(n[key],t[key])+'" max="'+t[key]+'"></progress>':'')+'</div>').join('')+'</div>';
+ return '<div class="stack">'+nutrients.map(key=>'<div><div class="row"><small>'+pt(key)+'</small><strong>'+measured(n[key])+(t?' / '+fmt.format(t[key]):'')+'</strong></div>'+(t&&n[key]!==null?'<progress aria-label="'+pt(key)+'" value="'+Math.min(n[key],t[key])+'" max="'+t[key]+'"></progress>':'')+'</div>').join('')+'</div>';
 }
 function healthCard(key,title,content){
   return `<section class="card wellness-card ${key}-card" aria-labelledby="${key}-heading"><h2 id="${key}-heading">${escape(title)}</h2>${content}</section>`;
 }
-const percentage=(value,goal)=>goal>0?Math.round(100*value/goal):null;
+const measured=value=>value===null||value===undefined?'—':fmt.format(value);
+const percentage=(value,goal)=>value!==null&&goal>0?Math.round(100*value/goal):null;
 function dashboardRing(value,goal,title,tone,inside){
   const percent=percentage(value,goal);
   return `<div class="dashboard-ring ${tone}" role="img" aria-label="${escape(title)}" style="--part:${Math.min(100,percent??0)}%">
@@ -251,19 +254,20 @@ function dailyMetrics(p,day){
 }
 function dailyNutrition(day,target){
   const used=sum(values('meal',day));
-  const remaining=target?Math.max(0,target.calories-used.calories):null;
+  const remaining=target&&used.calories!==null?Math.max(0,target.calories-used.calories):null;
   return healthCard('nutrition',tr('Daily nutrition','दैनिक पोषण'),`
     <div class="calorie-layout">
-      ${dashboardRing(used.calories,target?.calories,tr('Calorie goal','क्यालोरी लक्ष्य'),'calories',`<strong>${fmt.format(used.calories)}</strong><small>${tr('kcal logged','क्यालोरी लेखियो')}</small>`)}
+      ${dashboardRing(used.calories,target?.calories,tr('Calorie goal','क्यालोरी लक्ष्य'),'calories',`<strong>${measured(used.calories)}</strong><small>${tr('kcal logged','क्यालोरी लेखियो')}</small>`)}
       <dl class="calorie-values">
         <div><dt>${tr('Daily target','दैनिक लक्ष्य')}</dt><dd>${target?fmt.format(target.calories)+' kcal':'—'}</dd></div>
         <div><dt>${tr('Remaining','बाँकी')}</dt><dd>${remaining===null?'—':fmt.format(remaining)+' kcal'}</dd></div>
       </dl>
     </div>
     ${target?'':msg('Calorie targets are unavailable for this profile.','यो प्रोफाइलमा क्यालोरी लक्ष्य उपलब्ध छैन।')}
+    ${nutrients.some(key=>used[key]===null)?msg('Some logged foods have missing nutrition values. Affected totals are unavailable.','केही खानाका पोषण मान छैनन्। सम्बन्धित कुल उपलब्ध छैन।'):''}
     <div class="macro-grid">${['protein','carbs','fat'].map(key=>`
-      <div><div class="row"><span>${pt(key)}</span><strong>${fmt.format(used[key])}${target?' / '+fmt.format(target[key]):''} g</strong></div>
-        ${target?`<progress max="${target[key]}" value="${Math.min(used[key],target[key])}" aria-label="${pt(key)}"></progress>`:''}</div>`).join('')}</div>
+      <div><div class="row"><span>${pt(key)}</span><strong>${measured(used[key])}${target?' / '+fmt.format(target[key]):''} g</strong></div>
+        ${target&&used[key]!==null?`<progress max="${target[key]}" value="${Math.min(used[key],target[key])}" aria-label="${pt(key)}"></progress>`:''}</div>`).join('')}</div>
     ${action('choose-food',tr('Log food','खाना लेख्नुहोस्'))}`);
 }
 function dailyPlan(day,target,clock){
@@ -302,7 +306,7 @@ function dashboardActions(day){
   const weekly=shift(day,-6);
   const shortcuts=[
     ['diet',tr('Log food','खाना लेख्नुहोस्'),'choose-food'],
-    ['scan',tr('Scan label','लेबल स्क्यान'),'#scanner'],
+    ['scan',tr('Barcode Scanner','बारकोड स्क्यानर'),'#scanner'],
     ['drop',tr('Add water','पानी थप्नुहोस्'),'water-dialog'],
     ['scale',tr('Log weight','तौल लेख्नुहोस्'),'add-record','weight'],
     ['bag',tr('Grocery list','किनमेल सूची'),'#grocery']
@@ -354,10 +358,11 @@ function updateHeader(active){
 const getFood=id=>foods.find(food=>food.id===id)??rows('food').map(r=>({id:r.id,en:r.body.name,ne:r.body.name,per100:r.body,portions:{}})).find(f=>f.id===id);
 const foodName=id=>getFood(id)?.[language]??id;
 const foodOptions=(includeCustom=true)=>(includeCustom?[...foods,...rows('food').map(r=>({id:r.id,en:r.body.name,ne:r.body.name}))]:foods).map(f=>[f.id,f[language]]);
-function nutritionLine(n){return nutrients.slice(0,4).map(key=>fmt.format(n[key])+' '+pt(key)).join(' · ');}
+function nutritionLine(n){return nutrients.slice(0,4).map(key=>measured(n[key])+' '+pt(key)).join(' · ');}
 function dateField(date=today()){return field('date',tr('Date','मिति'),date,'date','required');}
 function recordDialog(kind,id,initial={}){
   const previous=store.get(id)?.body??initial;
+  const barcodeMeal=kind==='meal'&&previous.source==='barcode';
   const numberField=(key,name,min,max,step=1)=>field(key,name,previous[key]??(kind==='water'?250:''),'number','required min="'+min+'" max="'+max+'" step="'+step+'"');
   let fields=dateField(previous.date);
   if(kind==='water')fields+=numberField('ml',tr('Volume (ml)','मात्रा (मिलि)'),1,3000);
@@ -369,16 +374,22 @@ function recordDialog(kind,id,initial={}){
   if(kind==='grocery')fields+=field('name',tr('Item and quantity','सामग्री र मात्रा'),previous.name,'text','required maxlength="150"')+field('category',tr('Category','वर्ग'),previous.category??tr('Other','अन्य'),'text','required maxlength="40"');
   if(kind==='meal'||kind==='food'){
     fields+=field('name',tr('Food name','खानाको नाम'),previous.name,'text','required maxlength="100"');
-    if(kind==='meal')fields+=numberField('grams',tr('Portion (g)','मात्रा (ग्राम)'),1,3000,0.1);
+    if(barcodeMeal)fields+=numberField('amount',tr('Amount','मात्रा')+' ('+previous.unit+')',0.1,3000,0.01)+
+      select('meal',tr('Meal','खाना'),['breakfast','lunch','snack','dinner'].map(value=>[value,value==='snack'?tr('Snack','खाजा'):label(value)]),previous.meal);
+    else if(kind==='meal')fields+=numberField('grams',tr('Portion (g)','मात्रा (ग्राम)'),1,3000,0.1);
     else fields=fields.replace(dateField(previous.date),'');
-    fields+='<p class="muted">'+escape(kind==='food'?tr('Enter label values per 100 g.','प्रति १०० ग्रामको मान हाल्नुहोस्।'):tr('Enter nutrition for the whole logged portion.','पूरै मात्राको पोषण मान हाल्नुहोस्।'))+'</p>'+nutrients.map(key=>field(key,pt(key),previous[key]??(key==='fibre'?0:''),'number','required min="0" max="'+(key==='calories'?15000:1200)+'" step="0.1"')).join('');
+    fields+='<p class="muted">'+escape(kind==='food'?tr('Enter label values per 100 g.','प्रति १०० ग्रामको मान हाल्नुहोस्।'):tr('Enter nutrition for the whole logged portion.','पूरै मात्राको पोषण मान हाल्नुहोस्।'))+'</p>'+(barcodeMeal?metricKeys:nutrients).map(key=>field(key,pt(key),previous[key]??(key==='fibre'&&!barcodeMeal?0:''),'number',(barcodeMeal?'':'required ')+'min="0" max="'+(key==='calories'?15000:1200)+'" step="any"')).join('');
     if(kind==='meal')fields+='<label>'+tr('Meal photo (optional)','खानाको फोटो (वैकल्पिक)')+'<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>';
   }
   modal((id?label('edit'):label('add'))+' · '+label(({water:'water',weight:'progress',activity:'fitness',workout:'workout',meal:'diary',grocery:'grocery',food:'diary'})[kind]),form(fields),async data=>{
-    for(const key of ['ml','kg','waist','steps','minutes','grams',...nutrients])if(key in data)data[key]=data[key]===''&&key==='waist'?null:+data[key];
+    for(const key of ['ml','kg','waist','steps','minutes','grams',...(barcodeMeal?metricKeys:nutrients)])if(key in data)data[key]=data[key]===''&&(key==='waist'||barcodeMeal)?null:+data[key];
     if(kind==='grocery')data.done=previous.done??false;
+    if(barcodeMeal){
+      data.amount=+data.amount;
+      data.grams=previous.unit==='g'?data.amount:null;
+    }
     if(kind==='meal')data.photo=data.photo?.size?await photo(data.photo):previous.photo??null;
-    await store.put(kind,data,id);
+    await store.put(kind,barcodeMeal?{...previous,...data}:data,id);
   });
 }
 async function photo(file){
@@ -477,9 +488,11 @@ function recipeDetails(id){
 }
 function diary(){
   const day=today();
-  return '<h1>'+label('diary')+'</h1><div class="grid">'+card(label('today'),macros(sum(values('meal',day)),targets()))+
-  card(tr('Log a meal','खाना लेख्नुहोस्'),'<div class="actions">'+action('choose-food',tr('Search foods','खाना खोज्नुहोस्'))+action('add-record',tr('Manual meal','आफैँ खाना लेख्नुहोस्'),'meal',true)+action('add-record',tr('New food','नयाँ खाना'),'food',true)+'</div>'+msg('Confirm the food and portion yourself when using a photo.','फोटो प्रयोग गर्दा खाना र मात्रा आफैँ पुष्टि गर्नुहोस्।'))+'</div>'+
-  card(tr('History','इतिहास'),rows('meal').map(row=>'<article class="row"><div><strong>'+escape(row.body.name)+'</strong><p>'+escape(row.body.date)+' · '+row.body.grams+' g · '+row.body.calories+' kcal</p>'+(row.body.photo?'<img alt="'+escape(row.body.name)+'" width="80" loading="lazy" src="'+escape(row.body.photo)+'">':'')+'</div><div class="actions">'+action('copy-meal',tr('Copy','प्रतिलिपि'),row.id,true)+action('edit',label('edit'),row.id,true)+action('delete',label('remove'),row.id,true)+'</div></article>').join('')||msg('No meals logged yet.','खाना रेकर्ड छैन।'));
+  const totals=sum(values('meal',day));
+  const missing=nutrients.some(key=>totals[key]===null);
+  return '<h1>'+label('diary')+'</h1><div class="grid">'+card(label('today'),macros(totals,targets())+(missing?msg('Some logged foods have missing nutrition values. Affected totals are unavailable.','केही खानाका पोषण मान छैनन्। सम्बन्धित कुल उपलब्ध छैन।'):''))+
+  card(tr('Log a meal','खाना लेख्नुहोस्'),'<div class="actions">'+link('#scanner',tr('Barcode Scanner','बारकोड स्क्यानर'))+action('choose-food',tr('Search foods','खाना खोज्नुहोस्'))+action('add-record',tr('Manual meal','आफैँ खाना लेख्नुहोस्'),'meal',true)+action('add-record',tr('New food','नयाँ खाना'),'food',true)+'</div>'+msg('Confirm the food and portion yourself when using a photo.','फोटो प्रयोग गर्दा खाना र मात्रा आफैँ पुष्टि गर्नुहोस्।'))+'</div>'+
+  card(tr('History','इतिहास'),rows('meal').map(row=>'<article class="row"><div><strong>'+escape(row.body.name)+'</strong><p>'+escape(row.body.date)+' · '+(row.body.source==='barcode'?escape(row.body.amount)+' '+escape(row.body.unit)+' · '+(row.body.meal==='snack'?tr('Snack','खाजा'):label(row.body.meal)):escape(row.body.grams)+' g')+' · '+measured(row.body.calories)+' kcal</p>'+(row.body.photo?'<img alt="'+escape(row.body.name)+'" width="80" loading="lazy" src="'+escape(row.body.photo)+'">':'')+'</div><div class="actions">'+action('copy-meal',tr('Copy','प्रतिलिपि'),row.id,true)+action('edit',label('edit'),row.id,true)+action('delete',label('remove'),row.id,true)+'</div></article>').join('')||msg('No meals logged yet.','खाना रेकर्ड छैन।'));
 }
 function chooseFood(){
   modal(tr('Find a food','खाना खोज्नुहोस्'),form('<label>'+tr('Food name','खानाको नाम')+'<input required list="food-list" name="choice" autocomplete="off"><datalist id="food-list">'+foodOptions().map(([id,name])=>'<option value="'+escape(name)+'"></option>').join('')+'</datalist></label>'+field('grams',tr('Portion (g)','मात्रा (ग्राम)'),100,'number','required min="1" max="3000"')+dateField()),async data=>{
@@ -608,7 +621,9 @@ async function shopping(length){
   }
   for(const [name,weight] of weights)await store.put('grocery',{date:today(),name:name+' · '+Math.round(weight)+' g',category:tr('From meal plan','खाना योजनाबाट'),done:false},'gro-'+language+'-'+await digest(name));
   for(const name of unresolved)await store.put('grocery',{date:today(),name:name.slice(0,150),category:tr('Check quantity','मात्रा जाँच गर्नुहोस्'),done:false},'gro-'+language+'-'+await digest(name));
-  if(!weights.size&&!unresolved.size)toast(tr('Generate a meal plan first.','पहिले खाना योजना बनाउनुहोस्।'));
+  const count=weights.size+unresolved.size;
+  if(!count)toast(tr('Generate a meal plan first.','पहिले खाना योजना बनाउनुहोस्।'));
+  return count;
 }
 async function digest(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,32);}
 function more(){
@@ -620,7 +635,7 @@ function more(){
   return '<h1>'+label('more')+'</h1><div class="grid">'+
     group(tr('Nutrition','पोषण'),[
       ['diet','#recipes',label('recipes')],['diet','#foods',tr('Food catalogue','खाद्य सूची')],
-      ['diet','#diary',label('diary')],['scan','#scanner',tr('Nutrition scanner','पोषण स्क्यानर')],
+      ['diet','#diary',label('diary')],['scan','#scanner',tr('Barcode Scanner','बारकोड स्क्यानर')],
       ['scale','#calculators',tr('Nutrition calculators','पोषण गणना')],['bag','#grocery',label('grocery')],
       ['diet','#assistant',label('assistant')]
     ])+
@@ -721,39 +736,13 @@ function privacy(){
   return '<h1>'+tr('Privacy','गोपनीयता')+'</h1>'+card(tr('Your wellness records','तपाईंको स्वास्थ्य रेकर्ड'),(store.user?msg('Your private account records are stored in Cloudflare D1.','निजी खाताका रेकर्ड Cloudflare D1 मा सुरक्षित छन्।'):msg('Device-only records stay in this browser. Backups download directly to your device.','रेकर्ड यही ब्राउजरमा रहन्छन्। ब्याकअप सीधै उपकरणमा डाउनलोड हुन्छ।'))+msg('Food labels are read on this device. A professional can see your weight and water history only while you grant consent. Review the recipients under Consultations.','खानाको लेबल यही उपकरणमा पढिन्छ। तपाईंको तौल र पानी रेकर्ड विशेषज्ञले तपाईंको अनुमतिमा मात्र हेर्न सक्छन्।')+link('#settings',label('settings')));
 }
 function scanner(){
-  return '<h1>'+tr('Food scanner','खाना स्क्यानर')+'</h1>'+card(tr('Scan a nutrition label','पोषण लेबल स्क्यान'),msg('Use a clear photo of an English nutrition panel. Check every value against the packaging and confirm that the numbers are per 100 g before saving.','अङ्ग्रेजी पोषण लेबलको स्पष्ट फोटो लिनुहोस्। सेभ गर्नुअघि सबै मान र प्रति १०० ग्रामको आधार जाँच गर्नुहोस्।')+
-    '<form id="scan-form"><label>'+tr('Choose or take a label photo','लेबल फोटो छान्नुहोस् वा खिच्नुहोस्')+'<input required name="image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button>'+tr('Read label','लेबल पढ्नुहोस्')+'</button><p id="scan-status" role="status"></p></form>');
-}
-async function scan(event){
-  event.preventDefault();
-  const element=event.currentTarget,button=element.querySelector('button'),status=$('#scan-status'),image=new FormData(element).get('image');
-  if(!image?.size||image.size>12_000_000||!['image/jpeg','image/png','image/webp'].includes(image.type)) {
-    status.textContent=tr('Use a JPEG, PNG or WebP image no larger than 12 MB.','१२ MB सम्मको JPEG, PNG वा WebP प्रयोग गर्नुहोस्।');return;
-  }
-  let worker;
-  button.disabled=true;
-  status.textContent=tr('Loading the on-device scanner…','उपकरणमा स्क्यानर खुल्दैछ…');
-  try{
-    await loadScript('/vendor/tesseract.js');
-    const bitmap=await createImageBitmap(image);
-    const canvas=document.createElement('canvas');
-    try{
-      const ratio=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
-      canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
-      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-    }finally{bitmap.close();}
-    worker=await window.Tesseract.createWorker('eng',1,{workerPath:'/vendor/ocr-worker.js',langPath:'/vendor',corePath:'/vendor/tesseract-core-lstm.wasm.js',workerBlobURL:false,logger:update=>{
-      if(update.status==='recognizing text')status.textContent=tr('Reading label','लेबल पढ्दै')+' · '+Math.round(update.progress*100)+'%';
-    }});
-    const result=await worker.recognize(canvas);
-    canvas.width=0;canvas.height=0;
-    const parsed=parseLabel(result.data.text);
-    status.textContent=parsed.per100?tr('Review the detected values.','भेटिएका मान जाँच गर्नुहोस्।'):tr('Confirm the per-100 g column manually. The scanner could not verify it.','स्क्यानरले प्रति १०० ग्राम पुष्टि गर्न सकेन। आफैँ जाँच गर्नुहोस्।');
-    if(route()==='scanner')recordDialog('food',undefined,parsed.per100?parsed.values:{});
-  }catch{status.textContent=tr('Could not read that label. Try a clearer photo or enter the values manually.','लेबल पढ्न सकिएन। स्पष्ट फोटो वा म्यानुअल प्रविष्टि प्रयोग गर्नुहोस्।');}
-  finally{await worker?.terminate();button.disabled=false;}
+  const favorites=localStore.all('barcode-product').filter(row=>row.body.favorite);
+  return scannerMarkup(tr)+(favorites.length?card(tr('Scanned favourites','स्क्यान गरिएका मनपर्नेहरू'),
+    favorites.map(row=>'<p>'+link('#scanner?barcode='+encodeURIComponent(row.body.barcode),row.body.name)+'</p>').join('')):'');
 }
 function render(){
+  disposeScanner?.();
+  disposeScanner=undefined;
   deferredRender=false;
   renderedDay=today();
   const active=route();const primary=Object.hasOwn(nav,active)?active:'more';
@@ -774,7 +763,7 @@ function render(){
   $('#main').dataset.page=active;
   $('#main').innerHTML=(Object.hasOwn(views,active)?views[active]:home)();
   if(active==='care')void renderCare();
-  $('#scan-form')?.addEventListener('submit',scan);
+  if(active==='scanner')disposeScanner=mountScanner($('#barcode-scanner'),{tr,escape,localStore,today,saveMeal:body=>store.put('meal',body),notify:toast});
   $('#calculator-form')?.addEventListener('submit',showCalculation);
   $('#portion-form')?.addEventListener('submit',event=>{
     event.preventDefault();
@@ -901,7 +890,13 @@ const handlers={
     const clock=setInterval(()=>{const target=$('#timer');const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(!target||!$('#dialog').open||!remaining)clearInterval(clock);if(target)target.textContent=remaining+' s';},250);
   },
   shopping:length=>{
-    const generate=async()=>{await shopping(+length);location.hash='grocery';};
+    const startingRoute=route();
+    const generate=async()=>{
+      const added=await shopping(+length);
+      if(!added)return;
+      if(startingRoute==='diet'&&route()===startingRoute)location.hash='grocery';
+      toast(tr('Grocery list updated.','किनमेल सूची अद्यावधिक भयो।'));
+    };
     const review=ingredientsReview();
     if(review)modal(tr('Review grocery ingredients','किनमेलका सामग्री जाँच्नुहोस्'),form(review),generate);
     else return generate();
@@ -1005,7 +1000,7 @@ setInterval(()=>{
   void store.sync();
 },15000);
 document.addEventListener('focusout',()=>setTimeout(()=>{
-  if(deferredRender&&!$('#dialog').open&&!$('#main').contains(document.activeElement)&&!$('#scan-form input')?.files.length)render();
+  if(deferredRender&&!$('#dialog').open&&!$('#main').contains(document.activeElement))render();
 },0));
 navigator.serviceWorker?.register('/sw.js').then(registration=>{
   registration.addEventListener('updatefound',()=>{registration.installing?.addEventListener('statechange',event=>{

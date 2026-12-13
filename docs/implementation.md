@@ -6,7 +6,7 @@
 | 2 | Passkey account flows, profile, dashboard, weight and water | Worker passkey registrations and wellness profiles exercised with Chromium virtual credentials |
 | 3 | 7-, 14- and 30-day plans, meal portions, diary, grocery aggregation | Unit tests cover plan duration, date handling, allergy gating and portion estimates |
 | 4 | Manual activity and workout logs, workout library, weekly schedule, progress | Browser session checks exercise activity-related sync and mobile navigation |
-| 5 | On-device English label OCR, rule-based assistant, professional application and scoped consultations | Unit tests exercise label parser. Role verification and revoked consent tested against the Worker with SQLite. Full provider UI needs acceptance testing |
+| 5 | On-device retail barcode scanning, rule-based assistant, professional application and scoped consultations | Unit tests exercise retail formats, conversion and missing-value handling. Role verification and revoked consent tested against the Worker with SQLite. Full provider UI needs acceptance testing |
 | 6 | Opt-in offline IndexedDB, revisions, mutation IDs, tombstones, sync and API authorization | Tests cover duplicate writes, conflicting revisions, unauthenticated access and cross-account isolation |
 | 7 | Separate staging Worker and D1 applied migrations | Deployment and browser suite results reported separately |
 
@@ -17,7 +17,7 @@
 
 ## Gaps before production
 
-- Test physical iPhone and Android installation, biometric prompts, device-to-device passkey transfer and mobile OCR on real labels. Test professional verification and consent workflows with multiple roles before opening the service to clinicians.
+- Test physical iPhone and Android installation, biometric prompts, device-to-device passkey transfer and physical mobile camera scanning and torch behaviour. Test professional verification and consent workflows with multiple roles before opening the service to clinicians.
 - The V1 snapshot retains publicly delivered functionality and data. A browser-local V1 record import and original Git history require the original source/data access or an explicit supported export format.
 - Email/password registration, email ownership verification, email recovery and reminder delivery are absent. Passkey recovery depends on retained devices and credentials.
 - Admin UI supports the verification queue; user, recipe, food, workout, reports and usage management screens and structured dietitian plan assignments are incomplete. Consultation requests/messages are asynchronous entries without calendar integration, push delivery or end-to-end encryption.
