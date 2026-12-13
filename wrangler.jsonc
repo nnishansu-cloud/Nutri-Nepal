@@ -1,0 +1,11 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"nutrinepal-v2-staging",
+  "main":"src/worker.ts",
+  "compatibility_date":"2026-03-01",
+  "compatibility_flags":["nodejs_compat"],
+  "workers_dev":true,
+  "preview_urls":false,
+  "assets":{"directory":"public","binding":"ASSETS","html_handling":"none","run_worker_first":["/","/app","/app/","/app/index.html","/api/*","/robots.txt"]},
+  "d1_databases":[{"binding":"DB","database_name":"nutrinepal-v2-staging","database_id":"f0aa8d42-0440-4a28-84e5-e3a268f5cdb2","migrations_dir":"migrations"}]
+}

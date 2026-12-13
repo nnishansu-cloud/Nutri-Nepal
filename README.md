@@ -1,0 +1,61 @@
+# NutriNepal V2
+
+[NutriNepal V2 staging](https://nutrinepal-v2-staging.nutrinepal.workers.dev) runs on its own Cloudflare Worker and D1 database. Use synthetic data on staging. Production and TripSplit are separate.
+
+## Local development
+
+Requires Node 24, npm and Python 3 only for rebuilding published nutrition data.
+
+```sh
+npm ci
+npx wrangler d1 migrations apply nutrinepal-v2-staging --local
+npm run dev
+```
+
+Open http://localhost:8787. The browser needs WebAuthn support. Create a passkey account, complete a profile, then open Diet Plan, Fitness or Progress. More contains the recipe catalogue, food diary, nutrition label scanner, grocery lists, assistant, consultations and account settings. To enable offline logging across app launches on a private device, turn on offline storage in Settings. Consultations share weight and water records only after the client grants access. Revocation ends future access.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+Use `NN_TEST_ORIGIN` to point the browser suite at staging and `NN_CHROMIUM_PATH` to use a system Chromium. The test suite uses synthetic data and virtual authenticators. Physical-device checks are separate.
+
+## Source and data
+
+- `main` is a Git snapshot of the publicly served V1 release. It preserves 101 English/Nepali recipes, 134 food entries, static client code and the published HTML and Flight responses. The original V1 authoring files and Git history were unavailable. Retain the V1 Git bundle separately. The V1 browser origin's local storage does not automatically transfer to staging.
+- `v2-development` adds `src/` (Worker API, record validation and passkeys), `public/app/` (V2 UI, nutrition rules and offline workspace), `public/sw.js` and `public/manifest.webmanifest` (PWA), `public/data/recipe-nutrition.json` (V1-derived nutrition), `migrations/`, `tests/` and `scripts/`.
+- Recipe quantities come from the published ingredients and yield. Grams per serving estimate the sum of listed ingredient weights divided by batch servings. Cooked yields differ. Labels and planning targets are estimates. An allergy disclosure, safety flag, minor profile or underweight threshold pauses automatic nutrition planning. Use the original published calculator and planner tools from More or Diet Plan.
+
+## Authentication, sync and privacy
+
+The Worker verifies WebAuthn origin, relying party, challenge and required user verification. D1 stores the public credential only. Passkeys can be enrolled from Settings while signed in. Where possible, add a second passkey or use a credential manager that syncs across your devices. Staging credentials are scoped to its hostname. An email is an account identifier and does not verify mailbox control. The staging email/password prototype failed on the deployed Worker and was removed. Email delivery and email-based recovery are unavailable. Losing every passkey and signed-in device can lock the user out.
+
+Sessions use opaque tokens with hashed database values and Secure, HttpOnly, SameSite cookies. Sensitive API responses are excluded from HTTP and service worker caches. Private data is scoped to the signed-in account, with prepared queries and scoped professional consent. Account export stays in the browser; erasure requires a fresh passkey assertion. Offline storage is opt-in, browser-local and subject to OS/browser storage management. Other people who can use the same unlocked browser profile can access its offline storage.
+
+Sync uses revision checks, stable record IDs, mutation IDs and tombstones. Visible windows poll every 15 seconds and on reconnect or refocus. A rejected concurrent update requires choosing a copy in Settings. Successful changes appear on other open sessions without manually reloading. OCR runs English Tesseract on the device after downloading same-origin assets. It requires users to review the numbers and serving basis. The first OCR download is approximately 7 MB. Meal photos use a separately confirmed manual food identity and a bounded compressed JPEG. Keep staging test images nonsensitive.
+
+## Staging deployment and rollback
+
+`wrangler.jsonc` points to `nutrinepal-v2-staging` for both Worker and database. Verify that target before every remote command.
+
+```sh
+npx wrangler login
+npx wrangler d1 migrations list nutrinepal-v2-staging --remote
+npx wrangler d1 migrations apply nutrinepal-v2-staging --remote
+npm run deploy
+```
+
+Record the Worker version ID on deployment. To roll back staging code, run `npx wrangler rollback VERSION_ID --name nutrinepal-v2-staging` with the known-good version. Keep additive D1 tables in place. Back up sensitive database data privately with `npx wrangler d1 export nutrinepal-v2-staging --remote --output /secure/private-path/nutrinepal.sql` only when needed and with appropriate access controls. Do not commit a database export. If a data restore is required, check Time Travel retention and rehearse restoration into an isolated database first.
+
+## Production approval
+
+Deploying V2 to production requires explicit approval after reviewing staging. Inventory the production Worker, routes, current version ID, database bindings and any browser-local data before touching production. Back up the old bundle and any actual database using private storage. Validate a separate production configuration and D1 database, rehearse migrations and rollback, and confirm how V1 browser-local data should be imported. Use a stable production relying-party hostname before any real passkeys are enrolled. Promote only the verified commit. If errors occur, roll back the Worker deployment to the prior production version and leave additive migrations intact until any affected data has been inspected and backed up.
+
+## Infrastructure
+
+Expected service cost is US$0 while the account stays within Cloudflare Free limits. Static assets normally bypass the Worker. Visible accounts poll four times per minute and each sync call spends D1 reads on session and change-index lookups. Multiple active devices and other Workers on the account share quotas. Watch requests, D1 storage, rows read and rows written in Cloudflare. At the free quota the application can report failed sync and hold opted-in offline writes locally. It does not upgrade billing. See [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) and [D1 limits](https://developers.cloudflare.com/d1/platform/limits/).
