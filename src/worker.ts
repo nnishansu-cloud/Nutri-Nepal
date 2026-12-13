@@ -181,15 +181,19 @@ export default {
       headers.set('X-Content-Type-Options','nosniff');
       return new Response(response.body,{status:response.status,headers});
     }
-    if (url.pathname==='/legacy-home') return asset('/legacy/_home/page.html');
-    if (legacy.has(url.pathname)) {
-      const rsc=request.headers.get('RSC')==='1';
-      const response=await asset('/legacy'+url.pathname+'/page.'+(rsc?'rsc':'html'));
-      return new Response(response.body,{status:response.status,headers:{'Content-Type':rsc?'text/x-component':'text/html; charset=UTF-8','Vary':'RSC','X-Content-Type-Options':'nosniff'}});
-    }
-    if (url.pathname==='/_next/image') {
-      const local=url.searchParams.get('url');
-      if (local?.startsWith('/images/') && !local.includes('..')) return asset(local);
+    const path=url.pathname.replace(/\/$/,'')||'/';
+    if (legacy.has(path)||path==='/legacy-home') {
+      const nepali=path==='/ne'||path.startsWith('/ne/');
+      const route=nepali ? (path.slice(3)||'/') : path;
+      const pages: Record<string,string> = {
+        '/':'home','/legacy-home':'home','/dashboard':'home','/planner':'diet','/tracker':'diary',
+        '/calculators':'calculators','/foods':'foods','/recipes':'recipes','/about':'about',
+        '/contact':'about','/disclaimer':'about','/privacy':'privacy','/install':'install'
+      };
+      const target=new URL('/',url);
+      if(nepali)target.searchParams.set('lang','ne');
+      target.hash=route.startsWith('/recipes/')?route.slice(1):pages[route]??'home';
+      return Response.redirect(target,302);
     }
     return env.ASSETS.fetch(request);
   }

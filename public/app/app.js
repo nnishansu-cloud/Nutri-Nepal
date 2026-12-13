@@ -1,7 +1,9 @@
+import {calculateNutrition} from './tools.js';
+import {olderDeviceData,compatibleHistory} from './older-data.js';
 import {LocalWorkspace} from './local-store.js';
 import {parseLabel} from './ocr.js';
 import {api,Workspace} from './store.js';
-import {eligibleFoods,estimate,generatePlan,weightGoal,localDay,nutrients,scale,shift,sum} from './nutrition.js';
+import {estimate,generatePlan,mealOptions,plannerMode,weightGoal,localDay,nutrients,scale,shift,sum} from './nutrition.js';
 
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -24,7 +26,8 @@ const copy={
   add:['Add','थप्नुहोस्'],edit:['Edit','सम्पादन'],remove:['Delete','मेटाउनुहोस्'],save:['Save','सेभ गर्नुहोस्'],close:['Close','बन्द गर्नुहोस्'],today:['Today','आज'],meals:['Meals','खाना'],workout:['Workout','व्यायाम'],
   early:['Early morning','बिहान सबेरै'],breakfast:['Breakfast','बिहानको खाजा'],morning:['Morning snack','बिहानको हल्का खाजा'],lunch:['Lunch','दिउँसोको खाना'],afternoon:['Afternoon snack','दिउँसोको खाजा'],dinner:['Dinner','बेलुकाको खाना'],evening:['Evening snack','रातको खाजा']
 };
-let language=localStorage.getItem('nn-language')||'en';
+const routeLanguage=new URLSearchParams(location.search).get('lang');
+let language=(routeLanguage==='ne'?'ne':null)||localStorage.getItem('nn-language')||'en';
 const tr=(en,ne)=>language==='ne'?ne:en;
 const label=key=>tr(...(copy[key]??nav[key]??[key,key]));
 const fmt=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
@@ -418,6 +421,17 @@ function suggestedWorkout(p,day){
   const available=availableWorkouts(p);
   return available[Math.floor((Number(day.slice(-2))-1)/2)%available.length];
 }
+function workoutHistory(){
+  return '<h1>'+tr('Workout history','व्यायाम इतिहास')+'</h1>'+card(tr('Completed workouts','पूरा व्यायाम'),
+    action('add-record',label('add'),'workout')+list('workout',row=>escape(row.name)+' · '+row.minutes+' min · '+escape(row.date)));
+}
+function activityView(){
+  const currentSteps=values('activity',today()).reduce((total,row)=>total+row.steps,0);
+  return '<h1>'+tr('Activity tracker','गतिविधि रेकर्ड')+'</h1>'+card(label('today'),
+    '<p>'+fmt.format(currentSteps)+' '+escape(label('steps'))+'</p>'+
+    action('quick-steps',tr('Add steps','पाइला थप्नुहोस्'))+action('add-record',tr('Log activity','गतिविधि लेख्नुहोस्'),'activity'))+
+    card(tr('Activity log','गतिविधि इतिहास'),list('activity',row=>escape(row.name)+' · '+row.steps+' · '+row.minutes+' min · '+escape(row.date)));
+}
 function fitness(){
   const p=profile(),day=today(),all=values('activity'),steps=all.filter(x=>x.date===day).reduce((a,x)=>a+x.steps,0);
   const trend=length=>Array.from({length},(_,i)=>{const date=shift(day,i-length+1);return {date,steps:all.filter(x=>x.date===date).reduce((a,x)=>a+x.steps,0)};});
@@ -434,19 +448,32 @@ function progress(){
     card(tr('Weight records','तौल रेकर्ड'),action('add-record',label('add'),'weight')+list('weight',x=>fmt.format(x.kg)+' kg · '+escape(x.date)+(x.waist?' · '+x.waist+' cm':'')));
 }
 function recipeGrid(){
+  const id=location.hash.split('/')[1];
+  const item=recipes.find(candidate=>candidate.id===id);
+  if(item){
+    const recipe=item[language];
+    const image=recipe.image?.find(src=>src.startsWith('/images/'));
+    return '<h1>'+escape(recipe.name)+'</h1>'+card(tr('Recipe','परिकार'),
+      (image?'<img class="cover" alt="" src="'+escape(image)+'">':'')+
+      '<p>'+escape(recipe.description)+'</p><p>'+escape(recipe.nutrition?.calories)+' · '+tr('per serving','प्रति सर्भिङ')+'</p>'+
+      recipeInstructions(recipe))+link('#recipes',label('recipes'));
+  }
   return '<h1>'+label('recipes')+'</h1><label>'+tr('Search recipes','परिकार खोज्नुहोस्')+'<input id="search" type="search" value="'+escape(query)+'"></label><div class="grid" id="results">'+recipeResults()+'</div>';
 }
 function recipeResults(){
   const items=recipes.filter(item=>[item.en.name,item.ne.name].some(name=>name.toLowerCase().includes(query.toLowerCase())));
   return items.map(item=>{
     const recipe=item[language], image=recipe.image?.find(value=>value.startsWith('/images/'));
-    return '<article class="card">'+(image?'<img alt="" class="cover" loading="lazy" decoding="async" src="'+escape(image)+'">':'')+'<h2>'+escape(recipe.name)+'</h2><p>'+escape(recipe.description)+'</p><small>'+escape(recipe.nutrition?.calories)+' · '+tr('per serving','प्रति सर्भिङ')+'</small><div class="actions">'+action('recipe',tr('Recipe details','परिकार विवरण'),item.id,true)+link((language==='ne'?'/ne':'')+'/recipes/'+item.id,tr('Original recipe','मूल परिकार'))+'</div></article>';
+    return '<article class="card">'+(image?'<img alt="" class="cover" loading="lazy" decoding="async" src="'+escape(image)+'">':'')+'<h2>'+escape(recipe.name)+'</h2><p>'+escape(recipe.description)+'</p><small>'+escape(recipe.nutrition?.calories)+' · '+tr('per serving','प्रति सर्भिङ')+'</small><div class="actions">'+action('recipe',tr('Recipe details','परिकार विवरण'),item.id,true)+'</div></article>';
   }).join('')||msg('No results found.','नतिजा भेटिएन।');
+}
+function recipeInstructions(recipe){
+  return '<h3>'+tr('Ingredients','सामग्री')+'</h3><ul>'+recipe.recipeIngredient.map(i=>'<li>'+escape(i)+'</li>').join('')+'</ul><h3>'+tr('Preparation','तयारी')+'</h3><ol>'+recipe.recipeInstructions.map(i=>'<li>'+escape(i.text)+'</li>').join('')+'</ol>';
 }
 function recipeDetails(id){
   const recipe=recipes.find(item=>item.id===id)?.[language];
   if(!recipe)return;
-  modal(recipe.name,'<p>'+escape(recipe.description)+'</p><h3>'+tr('Ingredients','सामग्री')+'</h3><ul>'+recipe.recipeIngredient.map(i=>'<li>'+escape(i)+'</li>').join('')+'</ul><h3>'+tr('Preparation','तयारी')+'</h3><ol>'+recipe.recipeInstructions.map(i=>'<li>'+escape(i.text)+'</li>').join('')+'</ol>');
+  modal(recipe.name,'<p>'+escape(recipe.description)+'</p>'+recipeInstructions(recipe));
 }
 function diary(){
   const day=today();
@@ -462,44 +489,103 @@ function chooseFood(){
     await store.put('meal',{name:food[language],date:data.date,grams:+data.grams,...scale(food.per100,+data.grams)});
   });
 }
+let requestedMode;
+let planLength=7;
+
+function activeMode(){
+  const mode=plannerMode(profile(),targets());
+  return requestedMode==='general'&&mode==='personalised'?'general':mode;
+}
+
+function previewPlans(length=planLength){
+  return generatePlan(profile(),targets(),foods,today(),length,planSeed,activeMode());
+}
+
+function selectedPlan(){
+  const date=selected||today();
+  return store.get('plan-'+date)?.body??previewPlans().find(day=>day.date===date);
+}
+
+function ingredientsReview(){
+  return profile()?.allergies?.length
+    ? '<label><input type="checkbox" name="reviewed" required>'+tr('I checked ingredients, substitutions and cross-contact for my allergies.','मैले एलर्जीका लागि सामग्री, विकल्प र मिसावट जाँचेको छु।')+'</label>'
+    : '';
+}
+
 function diet(){
-  const p=profile();
-  if(!p)return '<h1>'+label('diet')+'</h1>'+card(tr('Meal planning','खाना योजना'),msg('Complete your profile to generate a personalised plan.','व्यक्तिगत योजना बनाउन प्रोफाइल पूरा गर्नुहोस्।')+action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')));
-  const target=targets(), plans=rows('plan').sort((a,b)=>a.body.date.localeCompare(b.body.date));
-  const date=selected||today(),day=plans.find(x=>x.body.date===date);
-  const planned=day?.body.meals??[];
-  const totals=sum(planned.flatMap(entry=>{const food=getFood(entry.food);return food?[scale(food.per100,entry.grams)]:[];}));
-  const picker='<div class="days" aria-label="'+tr('Plan date','योजनाको मिति')+'">'+(plans.length?plans.map(x=>x.body.date):Array.from({length:7},(_,i)=>shift(today(),i))).map(value=>{
+  const p=profile(), mode=activeMode(), target=mode==='personalised'?targets():null;
+  const date=selected||today(),day=selectedPlan(),planned=day?.meals??[];
+  const saved=store.get('plan-'+date)?.body;
+  const totals=sum(planned.flatMap(entry=>{
+    const food=getFood(entry.food);
+    return food?[scale(food.per100,entry.grams)]:[];
+  }));
+  const dates=[...new Set([...previewPlans().map(day=>day.date),...values('plan').map(day=>day.date)])].sort();
+  const picker='<div class="days" aria-label="'+tr('Plan date','योजनाको मिति')+'">'+dates.map(value=>{
     const title=new Intl.DateTimeFormat(language,{weekday:'short',day:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
     return `<button type="button" data-action="day" data-id="${value}" aria-pressed="${value===date}">${escape(title)}</button>`;
   }).join('')+'</div>';
-  const summary=target?[
-    [tr('Planned calories','योजनाको क्यालोरी'),fmt.format(totals.calories),'kcal'],
+  const title={
+    general:tr('General wellness','सामान्य स्वास्थ्य'),
+    supported:tr('Supported wellness','सहयोगसहितको स्वास्थ्य'),
+    personalised:tr('Personalised plan','व्यक्तिगत योजना')
+  }[mode];
+  const description=mode==='supported'
+    ?msg('Explore flexible meal ideas and schedule recipes you’ve checked. A qualified health professional can help with individual dietary needs.','आफूले जाँचेका लचिला खाना योजना बनाउनुहोस्। व्यक्तिगत आवश्यकतामा स्वास्थ्य विशेषज्ञसँग सल्लाह गर्नुहोस्।')
+    :mode==='general'
+    ?msg('Everyday Nepali meal ideas with flexible serving sizes.','लचिलो मात्रासहित दैनिक नेपाली खानाका विचार।')
+    :msg('Targets and portions are estimates. Adjust your plan to fit your appetite and routine.','लक्ष्य र मात्रा अनुमान हुन्। भोक र दिनचर्याअनुसार मिलाउनुहोस्।');
+  const selector=plannerMode(p,targets())==='personalised'
+    ?select('planning-mode',tr('Planning mode','योजना तरिका'),[['personalised',tr('Personalised','व्यक्तिगत')],['general',tr('General wellness','सामान्य स्वास्थ्य')]],mode)
+    :'';
+  const summary=[
+    [tr('Suggested energy','सुझावको ऊर्जा'),fmt.format(totals.calories),'kcal'],
     [pt('protein'),fmt.format(totals.protein),'g'],
-    [tr('Meals planned','योजनाको खाना'),planned.length,'']
-  ]:[];
-  const controls='<div class="grid planner-tools">'+card(tr('Nutrition estimates','पोषण अनुमान'),
-    target?'<p>BMR '+target.bmr+' kcal · TDEE '+target.tdee+' kcal</p><p>'+tr('Daily planning range','दैनिक योजना दायरा')+' '+Math.max(1500,target.calories-100)+'–'+(target.calories+100)+' kcal</p>'+macros(totals,target)+msg('Estimates vary with ingredients and preparation.','सामग्री र तयारीअनुसार अनुमान फरक हुन सक्छ।'):msg('A qualified health professional can help set appropriate nutrition goals. Automated targets are paused for this profile.','उपयुक्त पोषण लक्ष्यका लागि स्वास्थ्य विशेषज्ञसँग परामर्श गर्नुहोस्।'))+
-    card(tr('Generate a plan','योजना तयार गर्नुहोस्'),(target&&!p.allergies.length?'<div class="actions">'+[7,14,30].map(n=>action('generate',n+' '+tr('days','दिन'),n)).join('')+'</div>':msg('Automatic planning is unavailable for this profile. Use the diary to log meals you have checked yourself.','यो प्रोफाइलका लागि स्वचालित योजना उपलब्ध छैन। जाँच गरेको खाना डायरीमा लेख्नुहोस्।'))+
-    link('#grocery',label('grocery'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')))+'</div>';
-  return '<h1>'+label('diet')+'</h1>'+(summary.length?'<dl class="card planner-summary">'+summary.map(([name,value,unit])=>`<div><dt>${escape(name)}</dt><dd>${value} <small>${unit}</small></dd></div>`).join('')+'</dl>':'')+picker+(planned.length?'':controls)+
-    '<div class="grid meal-list">'+planned.map((entry,i)=>{
+    [tr('Meals','खाना'),planned.length,'']
+  ];
+  const controls=card(tr('Plan ahead','अघि योजना बनाउनुहोस्'),
+    '<div class="actions">'+[7,14,30].map(n=>action('generate',n+' '+tr('days','दिन'),n,true)).join('')+
+    action('generate',tr('Regenerate plan','फेरि योजना बनाउनुहोस्'),planLength)+
+    action('shopping',tr('Generate grocery list','किनमेल सूची बनाउनुहोस्'),planLength,true)+
+    '</div>'+link('#grocery',label('grocery')));
+  return '<h1>'+label('diet')+'</h1>'+card(title,description+selector+
+    (p?.allergies?.length?msg('Ingredient matching is incomplete. Check every recipe and cross-contact before using these ideas.','सामग्री मिलान पूर्ण छैन। प्रयोगअघि सामग्री र मिसावट जाँच्नुहोस्।'):'')+
+    (!p?action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्'),'',true):'')+
+    (saved?msg('Showing your saved schedule for this day.','यो दिनको सुरक्षित तालिका।'):'')+link('#recipes',label('recipes')))+
+    '<dl class="card planner-summary">'+summary.map(([name,value,unit])=>`<div><dt>${escape(name)}</dt><dd>${value} <small>${unit}</small></dd></div>`).join('')+'</dl>'+
+    '<details class="card plan-macros"><summary>'+tr('Daily nutrition estimates','दैनिक पोषण अनुमान')+'</summary>'+macros(totals,target)+'</details>'+controls+picker+
+    '<div class="grid meal-list">'+planned.map((entry,index)=>{
       const food=getFood(entry.food),recipe=food?.recipe?.[language],portion=food?.portions?.serving;
+      const foodPhotos=['apple','banana','eggplant','litchi','orange','pear','spinach','steamed-white-rice','tomato'];
+      const photo=recipe?.image?.find(src=>src.startsWith('/images/'))??
+        (foodPhotos.includes(entry.food)?'/images/foods/'+entry.food+'.webp':null);
       const favorite=rows('favourite').some(item=>item.body.food===entry.food);
-      return card(label(entry.slot)+' · '+entry.time,'<h3>'+escape(foodName(entry.food))+'</h3><p>'+entry.grams+' g'+(portion?' · '+fmt.format(entry.grams/portion)+' '+tr('estimated servings','अनुमानित सर्भिङ'):'')+'</p><p>'+escape(food?nutritionLine(scale(food.per100,entry.grams)):'')+'</p>'+
-        (recipe?action('recipe',tr('Ingredients and preparation','सामग्री र तयारी'),food.recipe.id,true):'')+'<div class="actions">'+action('eat',tr('Mark as eaten','खाएको चिन्ह'),day.id+':'+i)+action('replace',tr('Replace or edit','बदल्नुहोस् वा सम्पादन'),day.id+':'+i,true)+action('favourite',favorite?'★':'☆',entry.food,true)+'</div>');
-    }).join('')+(planned.length?'':msg('No meals planned for this day.','यो दिनका लागि खाना योजना छैन।'))+'</div>'+(planned.length?controls:'');
+      const alternatives=mealOptions(p,foods,entry.slot).filter(option=>option.id!==entry.food).slice(0,2);
+      const details=recipe?`<details><summary>${tr('Ingredients and preparation','सामग्री र तयारी')}</summary><ul>${recipe.recipeIngredient.map(item=>'<li>'+escape(item)+'</li>').join('')}</ul><ol>${recipe.recipeInstructions.map(item=>'<li>'+escape(item.text)+'</li>').join('')}</ol></details>`:
+        (food?msg('Single food. Use the portion and nutrition estimates shown above.','एकल खाना। माथिको मात्रा र अनुमान हेर्नुहोस्।'):'');
+      return card(label(entry.slot)+' · '+entry.time,
+        (photo?'<img class="cover" src="'+escape(photo)+'" alt="" loading="lazy">':'')+
+        '<h3>'+escape(foodName(entry.food))+'</h3><p>'+entry.grams+' g'+(portion?' · '+fmt.format(entry.grams/portion)+' '+tr('estimated servings','अनुमानित सर्भिङ'):'')+'</p><p>'+escape(food?nutritionLine(scale(food.per100,entry.grams)):'')+'</p>'+details+
+        (alternatives.length?'<p class="muted">'+tr('Alternatives','विकल्पहरू')+' · '+alternatives.map(item=>escape(item[language])).join(' · ')+'</p>':'')+
+        '<div class="actions">'+action('eat',tr('Mark as eaten','खाएको चिन्ह'),String(index))+
+        action('replace',tr('Replace meal','खाना बदल्नुहोस्'),String(index),true)+action('favourite',favorite?'★':'☆',entry.food,true)+'</div>');
+    }).join('')+(planned.length?'':card(tr('Build a flexible day','लचिलो दैनिक योजना'),
+      msg('Choose a breakfast, lunch, snack or dinner you have checked. Start with foods you already know suit you.','जाँच गरेको बिहानको, दिउँसोको वा बेलुकाको खाना छान्नुहोस्।')+
+      action('schedule-food',tr('Schedule a checked food','जाँच गरेको खाना तय गर्नुहोस्'))))+'</div>';
 }
+
 function replaceMeal(value){
-  const [id,index]=value.split(':');
-  const row=store.get(id),meal=row?.body.meals[index];
+  const row=selectedPlan(),index=+value,meal=row?.meals[index];
   if(!meal)return;
-  const options=eligibleFoods(profile(),foods).map(f=>[f.id,f[language]]);
-  if(!options.length){toast(tr('Meal suggestions are paused for this profile.','यो प्रोफाइलका लागि खाना सुझाव बन्द छन्।'));return;}
-  modal(tr('Edit planned meal','योजनाको खाना सम्पादन'),form(select('food',tr('Food','खाना'),options,meal.food)+field('time',tr('Time','समय'),meal.time,'time','required')+field('grams',tr('Portion (g)','मात्रा (ग्राम)'),meal.grams,'number','required min="1" max="800"')),async data=>{
-    const meals=row.body.meals.map((entry,i)=>i===+index?{...entry,...data,grams:+data.grams}:entry);
-    await store.put('plan',{date:row.body.date,meals},id);
-  });
+  const choices=mealOptions(profile(),foods,meal.slot);
+  const options=choices.map(food=>[food.id,food[language]]);
+  if(!options.some(([id])=>id===meal.food))options.unshift([meal.food,foodName(meal.food)]);
+  modal(tr('Edit planned meal','योजनाको खाना सम्पादन'),
+    form(select('food',tr('Food','खाना'),options,meal.food)+field('time',tr('Time','समय'),meal.time,'time','required')+
+    field('grams',tr('Portion (g)','मात्रा (ग्राम)'),meal.grams,'number','required min="1" max="800"')+ingredientsReview()),async data=>{
+      const meals=row.meals.map((entry,i)=>i===index?{...entry,food:data.food,time:data.time,grams:+data.grams}:entry);
+      await store.put('plan',{...row,meals},'plan-'+row.date);
+    });
 }
 function grocery(){
   return '<h1>'+label('grocery')+'</h1>'+card(tr('From your meal plan','खाना योजनाबाट'),'<div class="actions">'+[1,7,14].map(n=>action('shopping',n+' '+tr('days','दिन'),n,true)).join('')+action('add-record',tr('Add item','सामग्री थप्नुहोस्'),'grocery')+action('share-grocery',tr('Share list','सूची साझा गर्नुहोस्'))+'</div>')+
@@ -507,7 +593,8 @@ function grocery(){
 }
 async function shopping(length){
   const weights=new Map(), unresolved=new Set();
-  for(const day of values('plan').filter(day=>day.date>=today()&&day.date<=shift(today(),length-1))){
+  for(const preview of previewPlans(length)){
+    const day=store.get('plan-'+preview.date)?.body??preview;
     for(const meal of day.meals){
       const found=getFood(meal.food),recipe=found?.recipe?.[language];
       if(!recipe) {unresolved.add(foodName(meal.food));continue;}
@@ -525,8 +612,73 @@ async function shopping(length){
 }
 async function digest(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,32);}
 function more(){
-  const links=[...['recipes','diary','water','grocery','assistant','settings'].map(key=>['#'+key,label(key)]),['#scanner',tr('Food scanner','खाना स्क्यानर')],...(store.user?[['#care',tr('Consultations','परामर्श')]]:[]),['/calculators',tr('Original calculators','मूल क्याल्कुलेटर')],['/legacy-home',tr('Original NutriNepal','मूल NutriNepal')],['#privacy',tr('Privacy','गोपनीयता')]];
-  return '<h1>'+label('more')+'</h1><div class="grid menu">'+links.map(([url,name])=>'<div class="card">'+link(url,name)+'</div>').join('')+'</div>';
+  const group=(title,items)=>card(title,'<div class="tools-menu">'+items.map(([icon,href,name,command])=>{
+    const content='<span class="icon-chip">'+icons(icon)+'</span><span>'+escape(name)+'</span>';
+    return command?'<button type="button" class="quiet" data-action="'+command+'">'+content+'</button>':
+      '<a href="'+href+'">'+content+'</a>';
+  }).join('')+'</div>');
+  return '<h1>'+label('more')+'</h1><div class="grid">'+
+    group(tr('Nutrition','पोषण'),[
+      ['diet','#recipes',label('recipes')],['diet','#foods',tr('Food catalogue','खाद्य सूची')],
+      ['diet','#diary',label('diary')],['scan','#scanner',tr('Nutrition scanner','पोषण स्क्यानर')],
+      ['scale','#calculators',tr('Nutrition calculators','पोषण गणना')],['bag','#grocery',label('grocery')],
+      ['diet','#assistant',label('assistant')]
+    ])+
+    group(tr('Wellness','स्वास्थ्य'),[
+      ['drop','#water',tr('Water tracker','पानी रेकर्ड')],['steps','#activity',tr('Activity tracker','गतिविधि रेकर्ड')],
+      ['scale','#progress',tr('Body measurements','शरीरको मापन')],['fitness','#workouts',tr('Workout history','व्यायाम इतिहास')],
+      ...(store.user?[['user','#care',tr('Consultations','परामर्श')]]:[])
+    ])+
+    group(tr('Preferences','प्राथमिकता'),[
+      ['user','',tr('My profile','मेरो प्रोफाइल'),'profile'],
+      ['more','',tr('Language','भाषा'),'language'],
+      ['sun','',tr('Appearance','रूप'),'appearance'],
+      ['bag','#backup',tr('Backup and restore','ब्याकअप र पुनर्स्थापना')],
+      ['more','#settings',tr('Privacy and settings','गोपनीयता र सेटिङ')]
+    ])+'</div>';
+}
+function calculators(){
+  const p=profile();
+  const disclaimer=msg('For adults only. Estimates are informational. If you need individual dietary advice, speak with a qualified professional.','वयस्कका लागि मात्र। यी सूचनात्मक अनुमान हुन्। व्यक्तिगत आहार सल्लाहका लागि स्वास्थ्य विशेषज्ञसँग कुरा गर्नुहोस्।');
+  return '<h1>'+tr('Nutrition calculators','पोषण गणना')+'</h1>'+card(tr('BMI, BMR, TDEE and macros','BMI, BMR, TDEE र पोषक तत्त्व'),
+    disclaimer+'<form id="calculator-form" class="form-grid">'+
+    field('age',tr('Age','उमेर'),p?.age,'number','required min="13" max="120"')+
+    field('height',tr('Height (cm)','उचाइ (सेमि)'),p?.height,'number','required min="80" max="250" step="0.1"')+
+    field('weight',tr('Weight (kg)','तौल (केजि)'),current(),'number','required min="25" max="350" step="0.1"')+
+    select('bmrBasis',tr('BMR formula','BMR गणना'),translateOptions([['estimate','Midpoint estimate','औसत अनुमान'],['female','Female coefficient','महिला गुणाङ्क'],['male','Male coefficient','पुरुष गुणाङ्क']]),p?.bmrBasis)+
+    select('activity',tr('Activity level','सक्रियता'),translateOptions([['low','Mostly sedentary','प्रायः निष्क्रिय'],['light','Light','हल्का'],['moderate','Moderate','मध्यम'],['high','High','उच्च']]),p?.activity)+
+    select('goal',tr('Goal','लक्ष्य'),translateOptions(goals),p?.goal)+
+    '<label class="profile-safety"><input type="checkbox" name="safety" '+(p?.safety?'checked disabled':'')+'>'+tr('Pregnancy, a medical condition, or advice to avoid automated targets','गर्भावस्था, स्वास्थ्य अवस्था वा स्वचालित लक्ष्य नलिन सल्लाह')+'</label>'+
+    '<button>'+tr('Calculate','गणना गर्नुहोस्')+'</button></form><section id="calculator-result" aria-live="polite"></section>');
+}
+function showCalculation(event){
+  event.preventDefault();
+  const values=Object.fromEntries(new FormData(event.currentTarget));
+  const result=calculateNutrition({...values,age:+values.age,height:+values.height,weight:+values.weight,safety:!!values.safety||!!profile()?.safety});
+  if(!result)return;
+  $('#calculator-result').innerHTML='<div class="grid">'+
+    slider('BMI',[[tr('Estimated BMI','अनुमानित BMI'),result.bmi??'—']])+
+    (result.targets?slider(tr('Daily estimates','दैनिक अनुमान'),[
+      ['BMR',result.targets.bmr+' kcal'],['TDEE',result.targets.tdee+' kcal'],
+      [tr('Calories','क्यालोरी'),result.targets.calories+' kcal'],...['protein','carbs','fat','fibre'].map(key=>[pt(key),result.targets[key]+' g'])
+    ]):card(tr('General wellness','सामान्य स्वास्थ्य'),msg('Personalised energy and macro targets are unavailable for these inputs. You can still explore general meal ideas.','यी विवरणबाट व्यक्तिगत ऊर्जा र पोषक लक्ष्य उपलब्ध छैन। सामान्य खाना विचार हेर्न सक्नुहुन्छ।')+link('#diet',label('diet'))))+'</div>';
+}
+function foodsView(){
+  return '<h1>'+tr('Food catalogue','खाद्य सूची')+'</h1>'+card(tr('Portion and nutrition calculator','मात्रा र पोषण गणना'),
+    '<form id="portion-form">'+select('food',tr('Food','खाना'),foodOptions())+
+    field('grams',tr('Portion (g)','मात्रा (ग्राम)'),100,'number','required min="1" max="3000" step="0.1"')+
+    '<button>'+tr('Calculate portion','मात्रा गणना')+'</button></form><p id="portion-result" role="status"></p>')+
+    '<div class="grid">'+foods.map(food=>card(food[language],'<small>'+escape(nutritionLine(food.per100))+' · 100 g</small>')).join('')+'</div>';
+}
+function backupView(){
+  return '<h1>'+tr('Backup and restore','ब्याकअप र पुनर्स्थापना')+'</h1>'+
+    card(tr('Local data','स्थानीय डेटा'),msg('A backup file contains health records. Store it in a private place.','ब्याकअपमा स्वास्थ्य रेकर्ड हुन्छन्। निजी स्थानमा राख्नुहोस्।')+
+    '<div class="actions">'+action('export-local',tr('Export local backup','स्थानीय ब्याकअप निर्यात'))+
+    action('import-local',tr('Import local backup','स्थानीय ब्याकअप आयात'),'',true)+'</div>')+
+    (Object.keys(olderDeviceData()).length?card(tr('Earlier device history','पुरानो उपकरण इतिहास'),
+      msg('Copy compatible weight, water, activity and food diary records into this device’s workspace. A separate archive retains the earlier format, including saved plans.','मिल्ने तौल, पानी र गतिविधि रेकर्ड यो उपकरणमा सार्नुहोस्। छुट्टै अभिलेखमा पुरानो ढाँचा रहन्छ।')+
+      '<div class="actions">'+action('copy-older-data',tr('Copy compatible history','मिल्ने इतिहास सार्नुहोस्'))+
+      action('export-older-data',tr('Export earlier data','पुरानो डेटा निर्यात'),'',true)+'</div>'):'');
 }
 function settings(){
   if(!store.user)return '<h1>'+label('settings')+'</h1><div class="grid">'+
@@ -610,7 +762,10 @@ function render(){
   updateHeader(active);
   $('#nav').innerHTML=Object.keys(nav).map(key=>'<a href="#'+key+'" '+(key===primary?'aria-current="page"':'')+'>'+icons(key)+escape(label(key))+'</a>').join('');
   if(!ready){$('#main').innerHTML='<div class="card" role="status">'+tr('Loading NutriNepal…','NutriNepal खुल्दैछ…')+'</div>';return;}
-  const views={home,diet,fitness,progress,more,recipes:recipeGrid,water,diary,grocery,settings,assistant,care,scanner,privacy};
+  const views={home,diet,fitness,progress,more,recipes:recipeGrid,water,diary,grocery,settings,assistant,care,scanner,privacy,
+    calculators,foods:foodsView,backup:backupView,activity:activityView,workouts:workoutHistory,
+    about:()=>'<h1>NutriNepal</h1>'+card(tr('Food and wellness','खाना र स्वास्थ्य'),msg('Nutrition values are estimates. Recipe portions vary by preparation.','पोषण मान अनुमान हुन्। तयारीअनुसार फरक हुन सक्छ।')),
+    install:()=>'<h1>'+tr('Install NutriNepal','NutriNepal स्थापना')+'</h1>'+msg('Use your browser menu to add NutriNepal to your home screen.','ब्राउजर मेनुबाट NutriNepal होम स्क्रिनमा थप्नुहोस्।')};
   if(active==='care'&&!store.user){
     $('#main').innerHTML=card(tr('Consultations','परामर्श'),msg('Consultations are unavailable in device-only mode.','उपकरण मोडमा परामर्श उपलब्ध छैन।')+link('#settings',label('settings')));
     return;
@@ -619,6 +774,16 @@ function render(){
   $('#main').innerHTML=(Object.hasOwn(views,active)?views[active]:home)();
   if(active==='care')void renderCare();
   $('#scan-form')?.addEventListener('submit',scan);
+  $('#calculator-form')?.addEventListener('submit',showCalculation);
+  $('#portion-form')?.addEventListener('submit',event=>{
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget),food=getFood(fields.get('food'));
+    if(food)$('#portion-result').textContent=nutritionLine(scale(food.per100,+fields.get('grams')));
+  });
+  $('[name="planning-mode"]')?.addEventListener('change',event=>{
+    requestedMode=event.target.value;
+    render();
+  });
   $('#search')?.addEventListener('input',event=>{query=event.target.value;$('#results').innerHTML=recipeResults();});
   $('#assistant-form')?.addEventListener('submit',event=>{
     event.preventDefault();
@@ -630,6 +795,19 @@ function download(name,content,type){
   const anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const handlers={
+  language:()=>$('#language').click(),
+  appearance:()=>$('#theme').click(),
+  'export-older-data':()=>download('nutrinepal-earlier-device-archive.json',JSON.stringify(olderDeviceData()),'application/json'),
+  'copy-older-data':()=>modal(tr('Copy earlier device history','पुरानो उपकरण इतिहास सार्नुहोस्'),
+    form('',tr('Copy compatible records','मिल्ने रेकर्ड सार्नुहोस्')),async()=>{
+      let added=0;
+      for(const row of await compatibleHistory(olderDeviceData(),foods)){
+        if(localStore.get(row.id))continue;
+        await localStore.put(row.kind,row.body,row.id);
+        added++;
+      }
+      toast(tr('Records copied: ','सारिएका रेकर्ड: ')+added);
+    }),
   profile:profileEdit,
   'open-private':openPrivateAccount,
   'export-local':()=>download('nutrinepal-local-backup.json',JSON.stringify(localStore.backup()),'application/json'),
@@ -673,19 +851,42 @@ const handlers={
   'choose-food':chooseFood,
   'copy-meal':id=>recordDialog('meal',undefined,{...store.get(id).body,date:today()}),
   day:date=>{selected=date;},
-  async generate(length){
-    const generated=generatePlan(profile(),targets(),foods,today(),+length,planSeed++);
-    if(!generated.length){toast(tr('No suitable foods available.','मिल्दो खाना उपलब्ध छैन।'));return;}
-    modal(tr('Replace plans for the selected days?','छानेका दिनको योजना बदल्ने?'),form('',tr('Generate plan','योजना बनाउनुहोस्')),async()=>{
-      for(const plan of generated)await store.put('plan',plan,'plan-'+plan.date);
-      selected=today();
-    });
+  generate(length){
+    const count=+length;
+    const mode=activeMode();
+    const nextSeed=planSeed+1;
+    const generated=generatePlan(profile(),targets(),foods,today(),count,nextSeed,mode);
+    if(!generated.some(day=>day.meals.length)){
+      toast(tr('No matching catalogue items. Browse recipes and check ingredients for your needs.','सूचीमा मिल्ने सामग्री छैन। परिकार र सामग्री जाँच्नुहोस्।'));
+      return;
+    }
+    modal(tr('Save the new schedule?','नयाँ तालिका सुरक्षित गर्ने?'),
+      msg('This replaces saved meals on those dates.','यी मितिका सुरक्षित खाना बदलिन्छन्।')+
+      form(ingredientsReview(),tr('Generate plan','योजना बनाउनुहोस्')),async()=>{
+        for(const plan of generated)await store.put('plan',plan,'plan-'+plan.date);
+        planSeed=nextSeed;
+        planLength=count;
+        selected=today();
+      });
   },
   replace:replaceMeal,
+  'schedule-food':()=>{
+    const day=selectedPlan()??{date:selected||today(),mode:activeMode(),meals:[]};
+    modal(tr('Schedule a checked food','जाँच गरेको खाना तय गर्नुहोस्'),
+      form(select('slot',tr('Meal','खाना'),['early','breakfast','lunch','afternoon','dinner'].map(slot=>[slot,label(slot)]))+
+        select('food',tr('Food','खाना'),foodOptions())+field('time',tr('Time','समय'),'12:00','time','required')+
+        field('grams',tr('Portion (g)','मात्रा (ग्राम)'),100,'number','required min="1" max="800"')+ingredientsReview()),async data=>{
+          const entry={slot:data.slot,food:data.food,time:data.time,grams:+data.grams};
+          await store.put('plan',{...day,meals:[...day.meals.filter(meal=>meal.slot!==entry.slot),entry]},'plan-'+day.date);
+        });
+  },
   eat:value=>{
-    const [id,index]=value.split(':');const plan=store.get(id).body,entry=plan.meals[index];const food=getFood(entry.food);
+    const plan=selectedPlan(),entry=plan?.meals[+value],food=getFood(entry?.food);
     if(!food)return;
-    return store.put('meal',{name:food[language],date:plan.date,grams:entry.grams,...scale(food.per100,entry.grams)},'meal-'+id+'-'+index);
+    const save=()=>store.put('meal',{name:food[language],date:plan.date,grams:entry.grams,...scale(food.per100,entry.grams)},'meal-plan-'+plan.date+'-'+value);
+    const review=ingredientsReview();
+    if(review)modal(tr('Confirm the meal','खाना पुष्टि गर्नुहोस्'),form(review),save);
+    else return save();
   },
   async favourite(food){
     const id='fav-'+await digest(food);
@@ -698,7 +899,12 @@ const handlers={
     const deadline=Date.now()+60000;
     const clock=setInterval(()=>{const target=$('#timer');const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(!target||!$('#dialog').open||!remaining)clearInterval(clock);if(target)target.textContent=remaining+' s';},250);
   },
-  shopping:length=>shopping(+length),
+  shopping:length=>{
+    const generate=async()=>{await shopping(+length);location.hash='grocery';};
+    const review=ingredientsReview();
+    if(review)modal(tr('Review grocery ingredients','किनमेलका सामग्री जाँच्नुहोस्'),form(review),generate);
+    else return generate();
+  },
   'toggle-grocery':id=>{const data=store.get(id).body;return store.put('grocery',{...data,done:!data.done},id);},
   async 'share-grocery'(){
     const text=values('grocery').map(item=>(item.done?'☑ ':'☐ ')+item.name).join('\n');
@@ -828,9 +1034,9 @@ try{
   foods=Array.from(byId.values()).sort((a,b)=>a.en.localeCompare(b.en));
   const appearance=localStore.get('appearance')?.body;
   if(appearance){
-    language=appearance.language;
+    if(routeLanguage!=='ne')language=appearance.language;
     document.documentElement.dataset.theme=appearance.theme;
-  }else if(!localStorage.getItem('nn-language')&&profile()?.language)language=profile().language;
+  }else if(routeLanguage!=='ne'&&!localStorage.getItem('nn-language')&&profile()?.language)language=profile().language;
 }catch{toast(tr('Some data could not be loaded.','केही डेटा खोल्न सकिएन।'));}
 ready=true;
 render();

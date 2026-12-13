@@ -310,3 +310,14 @@ details summary { cursor: pointer }
 .profile-section,.profile-safety,.profile-form>button,.profile-form>.error { grid-column: 1/-1 }
 .profile-section { display: flex; align-items: center; gap: 8px; color: var(--purple); border-bottom: 1px solid var(--line); margin-bottom: 0; padding-bottom: 6px }
 .profile-safety { display: grid; grid-template-columns: 24px 1fr; align-items: start; gap: 7px; background: var(--ivory); padding: 10px; border-radius: 10px; font-size: .85rem }
+
+.tools-menu{display:grid;gap:8px}
+.tools-menu a,.tools-menu button{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;text-decoration:none;text-align:start;color:var(--ink);background:var(--ivory);border:1px solid var(--line)}
+.tools-menu .icon-chip{flex:none}
+.tools-menu a:nth-child(even) .icon-chip,.tools-menu button:nth-child(even) .icon-chip{background:var(--gold-soft);color:var(--gold-ink)}
+.meal-list .cover{margin-bottom:8px}
+.meal-list details{margin-block:8px}
+.plan-macros{margin-block:12px}
+.plan-macros .stack{margin-top:12px}
+#main[data-page=diet] > .card{margin-bottom:12px}
+#calculator-result{margin-top:12px}

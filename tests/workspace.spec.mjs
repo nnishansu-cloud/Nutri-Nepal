@@ -148,24 +148,66 @@ test('three sessions: passkeys, sync updates, tombstones, offline replay and acc
   }
 });
 
-test('published calculator, planner and Nepali recipe remain available',async({page})=>{
+test('old URLs redirect to modern calculators, planner and English/Nepali recipes',async({page})=>{
   await page.goto('/calculators');
-  await expect(page.getByRole('heading',{name:'Calculators',exact:true})).toBeVisible();
-  const bmi=page.locator('form.body-form').first();
-  await bmi.locator('input[name=weight]').fill('70');
-  await bmi.locator('input[name=height]').fill('175');
-  await bmi.getByRole('button',{name:'Calculate'}).click();
-  await expect(page.getByText(/22\.9/).first()).toBeVisible();
+  await expect(page).toHaveURL(/#calculators$/);
+  await expect(page.getByRole('heading',{name:'Nutrition calculators',exact:true})).toBeVisible();
+  await page.getByLabel('Age',{exact:true}).fill('35');
+  await page.getByLabel('Weight (kg)').fill('70');
+  await page.getByLabel('Height (cm)').fill('175');
+  await page.getByRole('button',{name:'Calculate',exact:true}).click();
+  const result=page.locator('#calculator-result');
+  await expect(result).toContainText('22.9');
+  for(const metric of ['BMR','TDEE','Calories','Protein','Carbs','Fat'])await expect(result).toContainText(metric);
   await page.goto('/planner');
-  await expect(page.getByRole('heading',{name:'Meal planner',exact:true})).toBeVisible();
-  const planner=page.locator('form.planner-form');
-  await expect(planner).not.toHaveAttribute('inert');
-  await planner.locator('input[name=planName]').fill('QA original plan');
-  await planner.locator('input[name=date]').fill('2026-12-13');
-  await planner.getByRole('button',{name:'Generate meal plan'}).click();
-  await expect(page.getByText('QA original plan',{exact:true}).first()).toBeVisible();
+  await expect(page).toHaveURL(/#diet$/);
+  await expect(page.getByRole('heading',{name:'General wellness'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(5);
   await page.goto('/ne/recipes/aloo-bhanta');
+  await expect(page).toHaveURL(/lang=ne#recipes\/aloo-bhanta$/);
   await expect(page.getByRole('heading',{name:'आलु भण्टा',exact:true})).toBeVisible();
+  expect((await page.request.get('/legacy/planner/page.html')).status()).toBe(404);
+  await page.goto('/#more');
+  await expect(page.getByRole('link',{name:/Original|Legacy|Previous Version|Old Website/i})).toHaveCount(0);
+});
+
+test('planner immediately shows suggestions and keeps them available for incomplete and safety profiles',async({page,context})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/#diet');
+  await expect(page.getByRole('heading',{name:'General wellness'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(5);
+  await page.getByRole('button',{name:'Set up your profile'}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('Name',{exact:true}).fill('Planner QA');
+  await dialog.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Close'}).click();
+  await expect(page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(5);
+  await page.getByRole('button',{name:'Set up your profile'}).click();
+  await dialog.getByLabel('Name',{exact:true}).fill('Planner QA');
+  await dialog.getByLabel('Age',{exact:true}).fill('17');
+  await dialog.getByLabel('Height (cm)').fill('171');
+  await dialog.getByLabel('Starting weight (kg)').fill('71');
+  await dialog.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Supported wellness'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(5);
+  await page.getByRole('button',{name:'14 days',exact:true}).click();
+  await dialog.getByRole('button',{name:'Generate plan'}).click();
+  await expect(page.locator('.days button')).toHaveCount(14);
+  await page.getByRole('button',{name:'Replace meal'}).first().click();
+  await dialog.getByLabel('Portion (g)').fill('120');
+  await dialog.getByRole('button',{name:'Save'}).click();
+  await expect(page.locator('.meal-list .card').first()).toContainText('120 g');
+  await page.getByRole('button',{name:'Generate grocery list'}).click();
+  await expect(page.getByRole('heading',{name:'Grocery list',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark purchased'}).first()).toBeVisible();
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.goto('/?offline-unified=1#diet');
+  await expect(page.getByRole('heading',{name:'Supported wellness'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark as eaten'})).toHaveCount(5);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test('local OCR saves reviewed values and V2 plans generate meal logs and groceries',async({browser,baseURL})=>{

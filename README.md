@@ -29,11 +29,15 @@ Use `NN_TEST_ORIGIN` to point the browser suite at staging and `NN_CHROMIUM_PATH
 
 - `main` is a Git snapshot of the publicly served V1 release. It preserves 101 English/Nepali recipes, 134 food entries, static client code and the published HTML and Flight responses. The original V1 authoring files and Git history were unavailable. Retain the V1 Git bundle separately. The V1 browser origin's local storage does not automatically transfer to staging.
 - `v2-development` adds `src/` (Worker API, record validation and passkeys), `public/app/` (V2 UI, nutrition rules and offline workspace), `public/sw.js` and `public/manifest.webmanifest` (PWA), `public/data/recipe-nutrition.json` (V1-derived nutrition), `migrations/`, `tests/` and `scripts/`.
-- Recipe quantities come from the published ingredients and yield. Grams per serving estimate the sum of listed ingredient weights divided by batch servings. Cooked yields differ. Labels and planning targets are estimates. An allergy disclosure, safety flag, minor profile or underweight threshold pauses automatic nutrition planning. Use the original published calculator and planner tools from More or Diet Plan.
+- Recipe quantities come from the published ingredients and yield. Grams per serving estimate the sum of listed ingredient weights divided by batch servings. Cooked yields differ. Labels and planning targets are estimates. An allergy disclosure, safety flag, minor profile or underweight threshold pauses automatic nutrition planning. The unified app provides Nutrition Calculators and the Diet Plan. General and supported plans show flexible suggestions and estimated nutrition without personalised calorie targets.
 
 ## Device-only workspace
 
-The default workspace saves records in IndexedDB under the current browser and site origin. It opens without a session request and does not send device-only records to D1. Account sync and consultations are unavailable in device-only mode. Settings exports a JSON backup to the device. Import validates a backup before replacing all local records. Export current records before replacing them. Keep backup files private because they may contain health data. Clearing site data can remove the local workspace. V1 records and existing private-account records stay separate.
+The default workspace saves records in IndexedDB under the current browser and site origin. It opens without a session request and does not send device-only records to D1. Account sync and consultations are unavailable in device-only mode. Settings exports a JSON backup to the device. Import validates a backup before replacing all local records. Export current records before replacing them. Keep backup files private because they may contain health data. Clearing site data can remove the local workspace. Existing private-account records stay separate. Backup and Restore can copy compatible early browser-local weight, hydration, activity and food diary history and export the complete earlier data archive without deleting it. Earlier saved plans and records outside current validation remain in that archive.
+
+## Unified public routes
+
+Previous planner, calculator, dashboard, tracker, food and recipe URLs redirect to equivalent V2 screens. Nepali redirects retain the language on arrival. The old HTML pages, React assets and legacy styling are retained in the historical Git snapshot and deployment backup. The live application uses the bilingual catalogue, recipe images and nutrition data directly.
 
 ## Authentication, sync and privacy
 
