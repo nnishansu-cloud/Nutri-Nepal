@@ -7,7 +7,7 @@ export default defineConfig({
   workers:1,
   timeout:150000,
   expect:{timeout:22000},
-  use:{baseURL:origin,ignoreHTTPSErrors:!!networkProxy,launchOptions:{
+  use:{baseURL:origin,actionTimeout:12000,navigationTimeout:20000,ignoreHTTPSErrors:!!networkProxy,launchOptions:{
     executablePath:process.env.NN_CHROMIUM_PATH||undefined,
     proxy:networkProxy?{server:networkProxy.origin,username:decodeURIComponent(networkProxy.username)||undefined,password:decodeURIComponent(networkProxy.password)||undefined}:undefined
   }}

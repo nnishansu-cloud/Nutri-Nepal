@@ -397,7 +397,7 @@ function render(){
   updateStatus();
   $('#nav').innerHTML=Object.keys(nav).map(key=>'<a href="#'+key+'" '+(key===primary?'aria-current="page"':'')+'>'+icons(key)+escape(label(key))+'</a>').join('');
   if(!ready){$('#main').innerHTML='<div class="card" role="status">'+tr('Loading NutriNepal…','NutriNepal खुल्दैछ…')+'</div>';return;}
-  const views={home,diet,fitness,progress,more,recipes,water,diary,grocery,settings,assistant,care,scanner,privacy};
+  const views={home,diet,fitness,progress,more,recipes:recipeGrid,water,diary,grocery,settings,assistant,care,scanner,privacy};
   if(locked.has(active)&&(!store.user||(!profile()&&active!=='settings'))){
     $('#main').innerHTML=card(tr('Your wellness workspace','तपाईंको स्वास्थ्य क्षेत्र'),msg('Sign in and complete your profile to use this feature.','यो सुविधा प्रयोग गर्न साइन इन गरी प्रोफाइल पूरा गर्नुहोस्।')+link('#home',label('home')));
     return;

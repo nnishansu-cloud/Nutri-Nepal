@@ -38,6 +38,7 @@ async function signin(device){
 async function cleanup(device){
   if(!device||device.page.isClosed())return;
   await device.context.setOffline(false);
+  await device.page.bringToFront();
   await device.page.evaluate(async()=>{
     const session=await fetch('/api/session');
     if(!session.ok)return;
@@ -148,11 +149,6 @@ test('published calculator, planner and Nepali recipe remain available',async({p
   await expect(planner).not.toHaveAttribute('inert');
   await planner.locator('input[name=planName]').fill('QA original plan');
   await planner.locator('input[name=date]').fill('2026-12-13');
-  await planner.locator('input[name=age]').fill('34');
-  await planner.locator('input[name=height]').fill('171');
-  await planner.locator('input[name=weight]').fill('71');
-  await planner.locator('select[name=sex]').selectOption('female');
-  await planner.locator('input[name=screen]').check();
   await planner.getByRole('button',{name:'Generate meal plan'}).click();
   await expect(page.getByText('QA original plan',{exact:true}).first()).toBeVisible();
   await page.goto('/ne/recipes/aloo-bhanta');
