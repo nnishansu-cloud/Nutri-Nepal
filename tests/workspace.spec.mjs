@@ -16,24 +16,37 @@ async function device(browser,baseURL,credentials=[]){
   await page.goto('/');
   return {context,page,rpc,getCredentials};
 }
+async function fillProfile(page,name){
+  await page.getByRole('button',{name:'Set up your profile'}).click();
+  await page.getByRole('dialog').getByLabel('Name',{exact:true}).fill(name);
+  await page.getByRole('dialog').getByLabel('Age',{exact:true}).fill('34');
+  await page.getByRole('dialog').getByLabel('Height (cm)').fill('171');
+  await page.getByRole('dialog').getByLabel('Starting weight (kg)').fill('71');
+  await page.getByRole('dialog').getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('heading',{name:new RegExp(name)})).toBeVisible();
+}
 async function register(device,name){
-  await device.page.getByRole('button',{name:'Create account',exact:true}).click();
-  await device.page.getByLabel('Account email').fill('qa-'+randomUUID()+'@example.test');
-  await device.page.getByRole('button',{name:'Continue with passkey'}).click();
-  await expect(device.page.getByRole('button',{name:'Set up your profile'})).toBeVisible();
-  await device.page.getByRole('button',{name:'Set up your profile'}).click();
-  await device.page.getByLabel('Name',{exact:true}).fill(name);
-  await device.page.getByLabel('Age',{exact:true}).fill('34');
-  await device.page.getByLabel('Height (cm)').fill('171');
-  await device.page.getByLabel('Starting weight (kg)').fill('71');
-  await device.page.getByRole('button',{name:'Save',exact:true}).click();
-  await expect(device.page.getByRole('heading',{name:new RegExp(name)})).toBeVisible();
+  const email='qa-'+randomUUID()+'@example.test';
+  const registered=await device.page.evaluate(async email=>{
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='/vendor/webauthn.js';
+      script.onload=resolve;script.onerror=reject;document.head.append(script);
+    });
+    const post=(path,body)=>fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const {id,options}=await (await post('passkey-register-begin',{email})).json();
+    const response=await window.SimpleWebAuthnBrowser.startRegistration({optionsJSON:options});
+    return (await post('passkey-register-finish',{id,response})).ok;
+  },email);
+  expect(registered).toBe(true);
+  await signin(device);
+  await fillProfile(device.page,name);
   await expect.poll(async()=> (await device.rpc('changes')).data.records?.some(x=>x.id==='profile')).toBeTruthy();
 }
 async function signin(device){
-  await device.page.getByRole('button',{name:'Sign in',exact:true}).click();
-  await device.page.getByRole('button',{name:'Continue with passkey'}).click();
-  await expect(device.page.getByRole('heading',{name:/QA Wellness/})).toBeVisible();
+  await device.page.goto('/#settings');
+  await device.page.getByRole('button',{name:'Open existing private account'}).click();
+  await device.page.getByRole('button',{name:'Unlock existing account'}).click();
+  await expect(device.page).toHaveURL(/#home$/);
 }
 async function cleanup(device){
   if(!device||device.page.isClosed())return;
@@ -130,7 +143,7 @@ test('three sessions: passkeys, sync updates, tombstones, offline replay and acc
     await expect(first.page.getByRole('heading',{name:'Recipes',exact:true})).toBeVisible();
     await expect(first.page.getByRole('button',{name:'Recipe details'})).toHaveCount(101);
   } finally {
-    for(const session of [first,third])await cleanup(session);
+    for(const session of [second??first,third])await cleanup(session);
     for(const session of [first,second,third])await session?.context.close();
   }
 });
@@ -158,7 +171,7 @@ test('published calculator, planner and Nepali recipe remain available',async({p
 test('local OCR saves reviewed values and V2 plans generate meal logs and groceries',async({browser,baseURL})=>{
   const session=await device(browser,baseURL);
   try{
-    await register(session,'QA Scanner');
+    await fillProfile(session.page,'QA Scanner');
     await session.page.goto('/#scanner');
     const image=await session.page.evaluate(()=>{
       const canvas=document.createElement('canvas');canvas.width=900;canvas.height=500;
@@ -167,6 +180,7 @@ test('local OCR saves reviewed values and V2 plans generate meal logs and grocer
       ['NUTRITION INFORMATION','Average quantity per 100 g','Energy 210 kcal','Protein 12 g','Total Fat 6 g','Carbohydrate 26 g','Fibre 4 g'].forEach((line,index)=>context.fillText(line,30,(index+1)*64));
       return canvas.toDataURL('image/png').split(',')[1];
     });
+    await session.page.locator('input[type=file]').focus();
     await session.page.locator('input[type=file]').setInputFiles({name:'nutrition-label.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
     await session.page.getByRole('button',{name:'Read label'}).click();
     const dialog=session.page.getByRole('dialog');
@@ -174,7 +188,7 @@ test('local OCR saves reviewed values and V2 plans generate meal logs and grocer
     await expect(dialog.getByLabel('kcal',{exact:true})).toHaveValue('210');
     await dialog.getByLabel('Food name').fill('QA Food');
     await dialog.getByRole('button',{name:'Save'}).click();
-    await expect.poll(async()=> (await session.rpc('changes')).data.records?.some(record=>record.body?.name==='QA Food')).toBeTruthy();
+    await expect(dialog).not.toBeVisible();
     await session.page.goto('/#diet');
     await session.page.getByRole('button',{name:'7 days',exact:true}).click();
     await session.page.getByRole('dialog').getByRole('button',{name:'Generate plan'}).click();
@@ -321,4 +335,73 @@ test('personalised dashboard hierarchy, every quick action, and viewport capture
     await cleanup(session);
     await session.context.close();
   }
+});
+
+test('anonymous dashboard, local records, offline replay and validated backup restore',async({browser,baseURL})=>{
+  const options={baseURL,ignoreHTTPSErrors:baseURL.startsWith('https:')&&!!process.env.HTTPS_PROXY,viewport:{width:390,height:844},isMobile:true,hasTouch:true};
+  const context=await browser.newContext(options);
+  const page=await context.newPage();
+  const apiRequests=[];
+  const errors=[];
+  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))apiRequests.push(request.url());});
+  page.on('pageerror',error=>errors.push(error.message));
+  const modal=page.getByRole('dialog');
+  try{
+    await page.goto('/');
+    const setup=page.getByRole('button',{name:'Set up your profile'});
+    await expect(setup).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Daily nutrition',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:/Sign in|Create account/})).toHaveCount(0);
+    await fillProfile(page,'Local Wellness');
+    await page.getByRole('region',{name:'Water',exact:true}).getByRole('button',{name:'+ 250 ml'}).click();
+    await expect(page.getByRole('region',{name:'Water',exact:true})).toContainText('250 ml');
+    await page.getByRole('region',{name:'Steps',exact:true}).getByRole('button',{name:'+ Add steps'}).click();
+    await modal.getByLabel('Steps',{exact:true}).fill('1500');
+    await modal.getByRole('button',{name:'Save'}).click();
+    await expect(page.getByRole('region',{name:'Steps',exact:true})).toContainText('1,500');
+    await page.getByRole('region',{name:'Weight journey',exact:true}).getByRole('button',{name:'Log weight'}).click();
+    await modal.getByLabel('Weight (kg)',{exact:true}).fill('69');
+    await modal.getByRole('button',{name:'Save'}).click();
+    await expect(page.getByRole('region',{name:'Weight journey',exact:true})).toContainText('69 kg');
+    await page.getByRole('button',{name:'Start workout'}).click();
+    await modal.getByRole('button',{name:'Complete workout'}).click();
+    await expect(page.getByRole('region',{name:'Today’s workout'})).toContainText('Completed');
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+    await context.setOffline(true);
+    await page.goto('/?local-offline-check=1#water');
+    await page.getByRole('button',{name:'+500 ml',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Intake history'}).locator('..')).toContainText('500 ml');
+    await page.goto('/?local-offline-check=2#home');
+    await expect(page.getByRole('heading',{name:/Local Wellness/})).toBeVisible();
+    await expect(page.getByRole('region',{name:'Water',exact:true})).toContainText('750 ml');
+    await context.setOffline(false);
+    await page.goto('/#settings');
+    await page.getByRole('button',{name:'Edit profile'}).click();
+    await modal.getByLabel('Name',{exact:true}).fill('Local Wellness Updated');
+    await modal.getByRole('button',{name:'Save'}).click();
+    await expect(modal).not.toBeVisible();
+    const downloadEvent=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Export local backup'}).click();
+    const backup=await (await downloadEvent).path();
+    const restored=await browser.newContext(options);
+    try{
+      const restorePage=await restored.newPage();
+      await restorePage.goto('/#settings');
+      await restorePage.getByRole('button',{name:'Import local backup'}).click();
+      await restorePage.locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+      await restorePage.getByRole('button',{name:'Replace local records'}).click();
+      await expect(restorePage.getByRole('alert')).toContainText('valid NutriNepal local backup');
+      await restorePage.locator('input[type=file]').setInputFiles(backup);
+      await restorePage.getByRole('button',{name:'Replace local records'}).click();
+      await expect(restorePage.getByRole('dialog')).not.toBeVisible();
+      await restorePage.goto('/#home');
+      await expect(restorePage.getByRole('heading',{name:/Local Wellness Updated/})).toBeVisible();
+      await expect(restorePage.getByRole('region',{name:'Water',exact:true})).toContainText('750 ml');
+    }finally{await restored.close();}
+    await page.goto('/#care');
+    await expect(page.getByText('Consultations are unavailable in device-only mode.')).toBeVisible();
+    expect(apiRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  }finally{await context.close();}
 });

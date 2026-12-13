@@ -1,3 +1,4 @@
+import {LocalWorkspace} from './local-store.js';
 import {parseLabel} from './ocr.js';
 import {api,Workspace} from './store.js';
 import {eligibleFoods,estimate,generatePlan,weightGoal,localDay,nutrients,scale,shift,sum} from './nutrition.js';
@@ -38,13 +39,15 @@ const form=(body,caption=label('save'),className='')=>'<form class="'+className+
 const route=()=>location.hash.slice(1).split('/')[0]||'home';
 function toast(value){$('#toast').textContent=value;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',3600);}
 let ready=false,recipes=[],foods=[],selected='',query='',planSeed=0,deferredRender=false,renderedDay;
-const store=new Workspace(changed=>{
+function workspaceChanged(changed){
   updateStatus();
   if (changed!==false&&ready) {
-    if ($('#main').contains(document.activeElement)||$('#dialog').open)deferredRender=true;
+    if ($('#main').contains(document.activeElement)||$('#dialog').open||$('#scan-form input')?.files.length)deferredRender=true;
     else render();
   }
-});
+}
+const localStore=new LocalWorkspace(()=>{if(store===localStore)workspaceChanged();});
+let store=localStore;
 const profile=()=>store.get('profile')?.body;
 const zone=()=>profile()?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today=()=>localDay(zone());
@@ -54,7 +57,7 @@ const current=()=>values('weight')[0]?.kg??profile()?.weight;
 const targets=()=>profile()&&estimate(profile(),current());
 const pt=key=>({calories:'kcal',protein:tr('Protein','प्रोटिन'),carbs:tr('Carbs','कार्बोहाइड्रेट'),fat:tr('Fat','बोसो'),fibre:tr('Fibre','फाइबर')})[key];
 const list=(kind,formatter,date)=>rows(kind,date).map(row=>'<div class="row"><div>'+formatter(row.body)+'</div><div class="actions">'+action('edit',label('edit'),row.id,true)+action('delete',label('remove'),row.id,true)+'</div></div>').join('')||msg('No records yet.','रेकर्डहरू छैनन्।');
-function updateStatus(){ $('#status').textContent=store.user ? tr(store.status,({Syncing:'सिंक हुँदैछ',Synced:'सिंक भयो',Offline:'अफलाइन',Failed:'सिंक असफल'})[store.status]) : ''; }
+function updateStatus(){ $('#status').textContent=store.user ? tr(store.status,({Syncing:'सिंक हुँदैछ',Synced:'सिंक भयो',Offline:'अफलाइन',Failed:'सिंक असफल'})[store.status]) : tr('On this device','यो उपकरणमा'); }
 function modal(title,body,submit){
   const dialog=$('#dialog');
   $('#modal').innerHTML='<div class="row"><h2>'+escape(title)+'</h2>'+action('close',label('close'),' ',true)+'</div>'+body;
@@ -88,14 +91,38 @@ async function passkeyFlow(mode,email){
   const response=registering?await lib.startRegistration({optionsJSON:options}):await lib.startAuthentication({optionsJSON:options});
   return api(path+'-finish',{method:'POST',body:{id,response}});
 }
-function auth(mode) {
-  const register=mode==='register';
-  modal(register?tr('Create an account','खाता खोल्नुहोस्'):tr('Sign in','साइन इन'),
-    msg('Use a passkey from your device or a compatible password manager. Your device handles Face ID, fingerprint or screen-lock verification.','आफ्नो उपकरण वा पासवर्ड प्रबन्धकको पासकी प्रयोग गर्नुहोस्। उपकरणले प्रमाणीकरण गर्छ।')+
-    form(register?field('email',tr('Account email','खाताको इमेल'),'','email','required autocomplete="email"'):'',tr('Continue with passkey','पासकीबाट जारी राख्नुहोस्')),async data=>{
-    await store.start(await passkeyFlow(mode,data.email));
-    location.hash='home';
+function createPrivateWorkspace(){
+  const privateStore=new Workspace(changed=>{
+    if(store!==privateStore)return;
+    if(!privateStore.user){
+      sessionStorage.removeItem('nn-private-mode');
+      store=localStore;
+    }
+    workspaceChanged(changed);
   });
+  return privateStore;
+}
+async function initWorkspace(){
+  await localStore.init().catch(()=>toast(tr('Local storage is unavailable. Changes cannot be saved.','स्थानीय भण्डारण उपलब्ध छैन। परिवर्तन सुरक्षित गर्न सकिँदैन।')));
+  if(sessionStorage.getItem('nn-private-mode')!=='1')return;
+  const privateStore=createPrivateWorkspace();
+  await privateStore.init().catch(()=>{});
+  if(privateStore.user)store=privateStore;
+  else sessionStorage.removeItem('nn-private-mode');
+}
+function openPrivateAccount(){
+  modal(tr('Existing private account','पुरानो निजी खाता'),
+    msg('Use your existing passkey to open your private account. Device-only records stay separate.','पुरानो पासकीले निजी खाता खोल्नुहोस्। उपकरणका रेकर्ड अलग रहन्छन्।')+
+    form('',tr('Unlock existing account','पुरानो खाता खोल्नुहोस्')),async()=>{
+      const assertion=await passkeyFlow('login');
+      const account=assertion.proof?await api('session'):assertion;
+      const privateStore=createPrivateWorkspace();
+      await privateStore.start(account,await privateStore.savedState());
+      sessionStorage.setItem('nn-private-mode','1');
+      store=privateStore;
+      selected='';
+      location.hash='home';
+    });
 }
 const goals=[['maintain','Maintain weight','तौल कायम राख्ने'],['lose','Lose weight','तौल घटाउने'],['gain','Gain weight','तौल बढाउने'],['muscle','Build muscle','मांसपेशी बनाउने'],['fitness','General fitness','सामान्य फिटनेस'],['habits','Eating habits','खाने बानी']];
 const translateOptions=options=>options.map(([id,en,ne])=>[id,tr(en,ne)]);
@@ -288,12 +315,11 @@ function dashboardActions(day){
 }
 function home(){
   const p=profile();
-  if(!p)return `<section class="entry-card"><div class="entry-copy"><h1>${store.user?tr('Your wellness dashboard','तपाईंको स्वास्थ्य ड्यासबोर्ड'):tr('Your daily wellness','दैनिक स्वास्थ्य')}</h1>
-    <p>${store.user?tr('Set your goals to see your personal dashboard.','व्यक्तिगत ड्यासबोर्डका लागि लक्ष्य तय गर्नुहोस्।'):tr('Keep track of meals, movement and everyday progress.','खाना, सक्रियता र दैनिक प्रगति हेर्नुहोस्।')}</p>
-    <div class="actions">${store.user?action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्')):action('register',tr('Create account','खाता खोल्नुहोस्'))+action('login',tr('Sign in','साइन इन'),'',true)}</div>
-    ${store.user?'':link('#recipes',tr('Browse Nepali recipes','नेपाली परिकार हेर्नुहोस्'))}</div><img src="/images/thali.jpg" alt=""></section>`;
-  const day=today(),target=targets();
-  return `<div class="wellness-dashboard">${weightJourney(p)}${dailyMetrics(p,day)}${dailyNutrition(day,target)}${dailyPlan(day,target,localClock())}${dailyWorkout(p,day)}${dashboardActions(day)}</div>`;
+  const day=today();
+  const setup=p?'':healthCard('setup',tr('Make it yours','आफ्नो विवरण राख्नुहोस्'),
+    msg('Add your profile for a weight journey and personalised meal targets.','तौल र व्यक्तिगत खाना लक्ष्यका लागि प्रोफाइल थप्नुहोस्।')+
+    action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्')));
+  return `<div class="wellness-dashboard">${setup}${p?weightJourney(p):''}${dailyMetrics(p??{waterGoal:2000,stepGoal:7000},day)}${dailyNutrition(day,targets())}${dailyPlan(day,targets(),localClock())}${dailyWorkout(p,day)}${dashboardActions(day)}</div>`;
 }
 function localClock(){
   return new Intl.DateTimeFormat('en-GB',{timeZone:zone(),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format();
@@ -301,7 +327,7 @@ function localClock(){
 function updateHeader(active){
   const p=profile();
   const welcome=$('#welcome');
-  welcome.hidden=!p||active!=='home';
+  welcome.hidden=active!=='home';
   if(!welcome.hidden){
     const hour=Number(localClock().split(':')[0]);
     const greeting=hour<12?tr('Good morning','शुभ प्रभात'):hour<18?tr('Good afternoon','शुभ दिउँसो'):tr('Good evening','शुभ साँझ');
@@ -311,10 +337,10 @@ function updateHeader(active){
       tr('A short walk is a good place to start.','छोटो हिँडाइ राम्रो सुरुआत हो।')
     ];
     welcome.innerHTML=`<p class="welcome-date">${escape(new Intl.DateTimeFormat(language,{timeZone:zone(),weekday:'long',month:'short',day:'numeric'}).format())}</p>
-      <h1>${escape(greeting+', '+p.name)}</h1><p class="welcome-message">${escape(messages[Number(today().slice(-2))%3])}</p>`;
+      <h1>${escape(p?greeting+', '+p.name:tr('Your wellness dashboard','तपाईंको स्वास्थ्य ड्यासबोर्ड'))}</h1><p class="welcome-message">${escape(messages[Number(today().slice(-2))%3])}</p>`;
   }
-  $('#profile-control').hidden=!store.user;
-  $('#notification-control').hidden=!store.user;
+  $('#profile-control').hidden=false;
+  $('#notification-control').hidden=false;
   const initials=p?.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
   $('#profile-control').innerHTML=initials?escape(initials):icons('user');
   $('#profile-control').setAttribute('aria-label',tr('Profile','प्रोफाइल'));
@@ -373,7 +399,7 @@ function water(){
     const date=shift(day,index-6);
     return {date,ml:values('water',date).reduce((a,x)=>a+x.ml,0)};
   });
-  return '<h1>'+label('water')+'</h1><div class="grid">'+card(label('today'),'<div class="row">'+ring(total,profile().waterGoal,fmt.format(total)+' ml')+'<p>'+tr('Daily goal','दैनिक लक्ष्य')+' '+profile().waterGoal+' ml</p></div><div class="actions">'+[100,250,500,1000].map(ml=>action('quick-water','+'+ml+' ml',ml,true)).join('')+action('add-record',tr('Custom','अनुकूल'), 'water')+'</div>')+
+  return '<h1>'+label('water')+'</h1><div class="grid">'+card(label('today'),'<div class="row">'+ring(total,(profile()?.waterGoal??2000),fmt.format(total)+' ml')+'<p>'+tr('Daily goal','दैनिक लक्ष्य')+' '+(profile()?.waterGoal??2000)+' ml</p></div><div class="actions">'+[100,250,500,1000].map(ml=>action('quick-water','+'+ml+' ml',ml,true)).join('')+action('add-record',tr('Custom','अनुकूल'), 'water')+'</div>')+
     card(tr('Last seven days','पछिल्ला सात दिन'),spark(trend,'ml'))+'</div>'+card(tr('Intake history','पानीको इतिहास'),list('water',x=>x.ml+' ml · '+escape(x.date)));
 }
 const library=[
@@ -398,12 +424,12 @@ function fitness(){
   const distance=steps*(p?.height??165)*.00415/1000;
   return '<h1>'+label('fitness')+'</h1>'+(p?dailyWorkout(p,day)+'<div class="grid">'+slider(label('today'),[[label('steps'),fmt.format(steps)+' / '+p.stepGoal],[tr('Estimated distance','अनुमानित दूरी'),fmt.format(distance)+' km'],[tr('Estimated walking energy','हिँडाइ ऊर्जा अनुमान'),fmt.format(distance*current()*.5)+' kcal']])+card(tr('Activity log','गतिविधि रेकर्ड'),action('add-record',label('add'),'activity')+list('activity',x=>escape(x.name)+' · '+x.steps+' · '+escape(x.date)))+card(tr('Weekly steps','साप्ताहिक पाइला'),spark(trend(7),'steps'))+card(tr('Monthly steps','मासिक पाइला'),spark(trend(30),'steps'))+'</div>'+card(tr('Workout history','व्यायाम इतिहास'),list('workout',x=>escape(x.name)+' · '+x.minutes+' min · '+escape(x.date)))+card(tr('Weekly workout schedule','साप्ताहिक व्यायाम तालिका'),Array.from({length:7},(_,i)=>'<p>'+shift(day,i)+' · '+(i%2===0?escape(tr(...suggestedWorkout(p,shift(day,i)).name)):tr('Rest or a gentle walk','आराम वा हल्का हिँडाइ'))+'</p>').join('')):'')+
     '<div class="grid">'+library.map(item=>card(tr(...item.name),'<p class="muted">'+escape(tr(...item.group))+' · '+escape(item.sets)+' · '+item.minutes+' min</p><p>'+escape(tr(...item.instruction))+'</p>'+msg('Stop if you feel pain, faintness or unusual breathlessness.','दुखाइ, चक्कर वा सास फेर्न गाह्रो भए रोक्नुहोस्।')+
-    '<div class="actions">'+(p?action('workout',tr('Log workout','व्यायाम लेख्नुहोस्'),item.id):'')+action('timer',tr('60-second rest','६० सेकेन्ड विश्राम'),item.id,true)+'</div>')).join('')+'</div>';
+    '<div class="actions">'+action('workout',tr('Log workout','व्यायाम लेख्नुहोस्'),item.id)+action('timer',tr('60-second rest','६० सेकेन्ड विश्राम'),item.id,true)+'</div>')).join('')+'</div>';
 }
 function progress(){
   const p=profile(),weight=values('weight').reverse();
   const trend=days=>weight.filter(x=>x.date>=shift(today(),1-days));
-  return '<h1>'+label('progress')+'</h1>'+weightJourney(p)+'<div class="grid">'+
+  return '<h1>'+label('progress')+'</h1>'+(p?weightJourney(p):'')+'<div class="grid">'+
     card(tr('Weekly trend','साप्ताहिक प्रवृत्ति'),spark(trend(7),'kg'))+card(tr('Monthly trend','मासिक प्रवृत्ति'),spark(trend(30),'kg'))+'</div>'+
     card(tr('Weight records','तौल रेकर्ड'),action('add-record',label('add'),'weight')+list('weight',x=>fmt.format(x.kg)+' kg · '+escape(x.date)+(x.waist?' · '+x.waist+' cm':'')));
 }
@@ -438,7 +464,7 @@ function chooseFood(){
 }
 function diet(){
   const p=profile();
-  if(!p)return '<h1>'+label('diet')+'</h1>'+card(tr('Meal planning','खाना योजना'),msg('Sign in and complete your profile to generate a personalised plan.','व्यक्तिगत योजना बनाउन साइन इन गरी प्रोफाइल पूरा गर्नुहोस्।')+link('#home',label('home'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')));
+  if(!p)return '<h1>'+label('diet')+'</h1>'+card(tr('Meal planning','खाना योजना'),msg('Complete your profile to generate a personalised plan.','व्यक्तिगत योजना बनाउन प्रोफाइल पूरा गर्नुहोस्।')+action('profile',tr('Set up your profile','प्रोफाइल बनाउनुहोस्'))+' · '+link((language==='ne'?'/ne':'')+'/planner',tr('Original planner','मूल योजना')));
   const target=targets(), plans=rows('plan').sort((a,b)=>a.body.date.localeCompare(b.body.date));
   const date=selected||today(),day=plans.find(x=>x.body.date===date);
   const planned=day?.body.meals??[];
@@ -499,10 +525,18 @@ async function shopping(length){
 }
 async function digest(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,32);}
 function more(){
-  const links=[...['recipes','diary','water','grocery','assistant','settings'].map(key=>['#'+key,label(key)]),['#scanner',tr('Food scanner','खाना स्क्यानर')],['#care',tr('Consultations','परामर्श')],['/calculators',tr('Original calculators','मूल क्याल्कुलेटर')],['/legacy-home',tr('Original NutriNepal','मूल NutriNepal')],['#privacy',tr('Privacy','गोपनीयता')]];
+  const links=[...['recipes','diary','water','grocery','assistant','settings'].map(key=>['#'+key,label(key)]),['#scanner',tr('Food scanner','खाना स्क्यानर')],...(store.user?[['#care',tr('Consultations','परामर्श')]]:[]),['/calculators',tr('Original calculators','मूल क्याल्कुलेटर')],['/legacy-home',tr('Original NutriNepal','मूल NutriNepal')],['#privacy',tr('Privacy','गोपनीयता')]];
   return '<h1>'+label('more')+'</h1><div class="grid menu">'+links.map(([url,name])=>'<div class="card">'+link(url,name)+'</div>').join('')+'</div>';
 }
 function settings(){
+  if(!store.user)return '<h1>'+label('settings')+'</h1><div class="grid">'+
+    card(tr('On this device','यो उपकरणमा'),msg('Your wellness records are saved in this browser. Download a backup before clearing browser data.','तपाईंका रेकर्ड यो ब्राउजरमा सुरक्षित छन्। ब्राउजरको डेटा हटाउनुअघि ब्याकअप लिनुहोस्।')+
+    '<div class="actions">'+action('profile',tr('Edit profile','प्रोफाइल सम्पादन'))+
+    action('export-local',tr('Export local backup','स्थानीय ब्याकअप निर्यात'),'',true)+
+    action('import-local',tr('Import local backup','स्थानीय ब्याकअप आयात'),'',true)+'</div>')+
+    card(tr('Existing private account','पुरानो निजी खाता'),msg('Consultations and cross-device sync are available only in an existing private account.','परामर्श र अन्य उपकरणमा सिंक गर्न पुरानो निजी खाता चाहिन्छ।')+
+    action('open-private',tr('Open existing private account','पुरानो निजी खाता खोल्नुहोस्'),'',true))+'</div>';
+
   return '<h1>'+label('settings')+'</h1><div class="grid">'+card(tr('Account','खाता'),'<p>'+escape(store.user.email)+'</p><div class="actions">'+action('profile',tr('Edit profile','प्रोफाइल सम्पादन'))+action('add-passkey',tr('Add another passkey','अर्को पासकी थप्नुहोस्'),'',true)+action('logout',tr('Sign out','साइन आउट'),'',true)+action('export',tr('Export my records','रेकर्ड निर्यात'),'',true)+action('erase',tr('Delete account','खाता मेटाउनुहोस्'),'',true)+'</div>')+
     card(tr('Offline logging','अफलाइन रेकर्ड'),msg('On a private device, enable offline storage to retain your signed-in records and pending changes between app launches. Sign out to clear them from this device.','निजी उपकरणमा अफलाइन रेकर्ड र बाँकी परिवर्तन राख्न अफलाइन भण्डारण खोल्नुहोस्। हटाउन साइन आउट गर्नुहोस्।')+
     action('trust',store.trusted?tr('Disable offline storage','अफलाइन भण्डारण बन्द'):tr('Enable offline storage','अफलाइन भण्डारण खोल्नुहोस्')))+
@@ -531,7 +565,7 @@ function care(){
   return '<h1>'+tr('Consultations','परामर्श')+'</h1>'+card(tr('Professional care','व्यावसायिक परामर्श'),msg('Share selected progress records only with a professional you authorise.','आफूले अनुमति दिएको विशेषज्ञसँग मात्र चयन गरेका रेकर्ड साझा गर्नुहोस्।')+'<div id="care-content" aria-live="polite"></div>');
 }
 function privacy(){
-  return '<h1>'+tr('Privacy','गोपनीयता')+'</h1>'+card(tr('Your wellness records','तपाईंको स्वास्थ्य रेकर्ड'),msg('NutriNepal stores your account and wellness records in Cloudflare D1. Optional offline storage keeps local copies on this device. You can export or erase your account in Settings.','NutriNepal ले तपाईंका रेकर्ड Cloudflare D1 मा राख्छ। अफलाइन प्रतिलिपि यो उपकरणमा रहन्छ। सेटिङमा निर्यात वा मेटाउन सक्नुहुन्छ।')+msg('Food labels are read on this device. A professional can see your weight and water history only while you grant consent. Review the recipients under Consultations.','खानाको लेबल यही उपकरणमा पढिन्छ। तपाईंको तौल र पानी रेकर्ड विशेषज्ञले तपाईंको अनुमतिमा मात्र हेर्न सक्छन्।')+link('#settings',label('settings')));
+  return '<h1>'+tr('Privacy','गोपनीयता')+'</h1>'+card(tr('Your wellness records','तपाईंको स्वास्थ्य रेकर्ड'),(store.user?msg('Your private account records are stored in Cloudflare D1.','निजी खाताका रेकर्ड Cloudflare D1 मा सुरक्षित छन्।'):msg('Device-only records stay in this browser. Backups download directly to your device.','रेकर्ड यही ब्राउजरमा रहन्छन्। ब्याकअप सीधै उपकरणमा डाउनलोड हुन्छ।'))+msg('Food labels are read on this device. A professional can see your weight and water history only while you grant consent. Review the recipients under Consultations.','खानाको लेबल यही उपकरणमा पढिन्छ। तपाईंको तौल र पानी रेकर्ड विशेषज्ञले तपाईंको अनुमतिमा मात्र हेर्न सक्छन्।')+link('#settings',label('settings')));
 }
 function scanner(){
   return '<h1>'+tr('Food scanner','खाना स्क्यानर')+'</h1>'+card(tr('Scan a nutrition label','पोषण लेबल स्क्यान'),msg('Use a clear photo of an English nutrition panel. Check every value against the packaging and confirm that the numbers are per 100 g before saving.','अङ्ग्रेजी पोषण लेबलको स्पष्ट फोटो लिनुहोस्। सेभ गर्नुअघि सबै मान र प्रति १०० ग्रामको आधार जाँच गर्नुहोस्।')+
@@ -566,7 +600,6 @@ async function scan(event){
   }catch{status.textContent=tr('Could not read that label. Try a clearer photo or enter the values manually.','लेबल पढ्न सकिएन। स्पष्ट फोटो वा म्यानुअल प्रविष्टि प्रयोग गर्नुहोस्।');}
   finally{await worker?.terminate();button.disabled=false;}
 }
-const locked=new Set(['water','progress','diary','grocery','settings','care','scanner']);
 function render(){
   deferredRender=false;
   renderedDay=today();
@@ -578,8 +611,8 @@ function render(){
   $('#nav').innerHTML=Object.keys(nav).map(key=>'<a href="#'+key+'" '+(key===primary?'aria-current="page"':'')+'>'+icons(key)+escape(label(key))+'</a>').join('');
   if(!ready){$('#main').innerHTML='<div class="card" role="status">'+tr('Loading NutriNepal…','NutriNepal खुल्दैछ…')+'</div>';return;}
   const views={home,diet,fitness,progress,more,recipes:recipeGrid,water,diary,grocery,settings,assistant,care,scanner,privacy};
-  if(locked.has(active)&&(!store.user||(!profile()&&active!=='settings'))){
-    $('#main').innerHTML=card(tr('Your wellness workspace','तपाईंको स्वास्थ्य क्षेत्र'),msg('Sign in and complete your profile to use this feature.','यो सुविधा प्रयोग गर्न साइन इन गरी प्रोफाइल पूरा गर्नुहोस्।')+link('#home',label('home')));
+  if(active==='care'&&!store.user){
+    $('#main').innerHTML=card(tr('Consultations','परामर्श'),msg('Consultations are unavailable in device-only mode.','उपकरण मोडमा परामर्श उपलब्ध छैन।')+link('#settings',label('settings')));
     return;
   }
   $('#main').dataset.page=active;
@@ -597,7 +630,21 @@ function download(name,content,type){
   const anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const handlers={
-  login:()=>auth('login'),register:()=>auth('register'),profile:profileEdit,
+  profile:profileEdit,
+  'open-private':openPrivateAccount,
+  'export-local':()=>download('nutrinepal-local-backup.json',JSON.stringify(localStore.backup()),'application/json'),
+  'import-local':()=>modal(tr('Restore local backup','स्थानीय ब्याकअप फर्काउनुहोस्'),
+    msg('Import replaces the wellness records in this browser. Export a copy first if you want to keep the current records.','आयातले यो ब्राउजरका रेकर्ड बदल्छ। हालका रेकर्ड राख्न पहिले निर्यात गर्नुहोस्।')+
+    form('<label>JSON <input name="backup" type="file" accept=".json,application/json" required></label>',tr('Replace local records','स्थानीय रेकर्ड बदल्नुहोस्')),async data=>{
+      await localStore.restore(data.backup);
+      selected='';
+      const restored=localStore.get('profile')?.body;
+      const appearance=localStore.get('appearance')?.body;
+      if(appearance)document.documentElement.dataset.theme=appearance.theme;
+      if(appearance||restored)language=appearance?.language??restored.language;
+      localStorage.setItem('nn-language',language);
+      localStorage.setItem('nn-theme',document.documentElement.dataset.theme);
+    }),
   close:()=>$('#dialog').close(),
   logout:()=>store.logout(),
   'add-record':kind=>recordDialog(kind),
@@ -726,13 +773,18 @@ document.addEventListener('click',async event=>{
   catch(error){toast(error.message);}
   finally{button.disabled=false;}
 });
+function saveAppearance(){
+  return localStore.put('appearance',{theme:document.documentElement.dataset.theme,language},'appearance');
+}
 $('#language').addEventListener('click',()=>{
   language=language==='en'?'ne':'en';localStorage.setItem('nn-language',language);query='';render();
+  void saveAppearance().catch(error=>toast(error.message));
   if(profile())void store.put('profile',{...profile(),language},'profile').catch(error=>toast(error.message));
 });
 $('#theme').addEventListener('click',()=>{
   const value=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=value;localStorage.setItem('nn-theme',value);
+  void saveAppearance().catch(error=>toast(error.message));
 });
 document.documentElement.dataset.theme=localStorage.getItem('nn-theme')??(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 window.addEventListener('hashchange',()=>{query='';render();window.scrollTo(0,0);});
@@ -746,7 +798,7 @@ setInterval(()=>{
   void store.sync();
 },15000);
 document.addEventListener('focusout',()=>setTimeout(()=>{
-  if(deferredRender&&!$('#dialog').open&&!$('#main').contains(document.activeElement))render();
+  if(deferredRender&&!$('#dialog').open&&!$('#main').contains(document.activeElement)&&!$('#scan-form input')?.files.length)render();
 },0));
 navigator.serviceWorker?.register('/sw.js').then(registration=>{
   registration.addEventListener('updatefound',()=>{registration.installing?.addEventListener('statechange',event=>{
@@ -765,7 +817,7 @@ const read=async(path,fallback)=>{
   }
 };
 try{
-  const [recipeData,foodData,derived]=await Promise.all([read('recipes',[]),read('foods',[]),read('recipe-nutrition',{}),store.init().catch(()=>undefined)]);
+  const [recipeData,foodData,derived]=await Promise.all([read('recipes',[]),read('foods',[]),read('recipe-nutrition',{}),initWorkspace()]);
   recipes=recipeData;
   const byId=new Map(foodData.map(food=>[food.id,food]));
   for(const recipe of recipes){
@@ -774,7 +826,11 @@ try{
     if(source)byId.set(recipe.id,{id:recipe.id,en:recipe.en.name,ne:recipe.ne.name,category:'mains',recipe,portions:{serving:source.portion},per100:scale(source.perServing,10000/source.portion)});
   }
   foods=Array.from(byId.values()).sort((a,b)=>a.en.localeCompare(b.en));
-  if(!localStorage.getItem('nn-language')&&profile()?.language)language=profile().language;
+  const appearance=localStore.get('appearance')?.body;
+  if(appearance){
+    language=appearance.language;
+    document.documentElement.dataset.theme=appearance.theme;
+  }else if(!localStorage.getItem('nn-language')&&profile()?.language)language=profile().language;
 }catch{toast(tr('Some data could not be loaded.','केही डेटा खोल्न सकिएन।'));}
 ready=true;
 render();

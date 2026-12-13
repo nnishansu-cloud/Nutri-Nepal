@@ -83,3 +83,13 @@ test('the published food catalogue retains all 134 entries',()=>{
   assert.equal(foods.length,134);
   assert.equal(new Set(foods.map(food=>food.id)).size,134);
 });
+
+test('device backup rejects account exports and validates local records before replacement',async()=>{
+  const {decodeBackup}=await import('../public/app/local-store.js');
+  const water={id:'water-test',kind:'water',body:{date:'2026-12-13',ml:250}};
+  assert.equal(decodeBackup({format:'nutrinepal-local-v1',records:[water]})['water-test']?.body.ml,250);
+  assert.throws(()=>decodeBackup({account:{id:'private'},records:[water]}),/valid NutriNepal/);
+  assert.throws(()=>decodeBackup({format:'nutrinepal-local-v1',records:[water,water]}),/duplicate/);
+  assert.throws(()=>decodeBackup({format:'nutrinepal-local-v1',records:[{...water,id:'__proto__'}]}),/invalid/);
+  assert.throws(()=>decodeBackup({format:'nutrinepal-local-v1',records:[{...water,body:{...water.body,ml:-1}}]}),/invalid/);
+});

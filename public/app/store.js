@@ -1,11 +1,14 @@
-const open = new Promise((resolve,reject)=>{
+let privateDatabase;
+function openPrivateDatabase(){
+  return privateDatabase??=new Promise((resolve,reject)=>{
   const request=indexedDB.open('nutrinepal-wellness',1);
   request.onupgradeneeded=()=>request.result.createObjectStore('workspace');
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error);
-});
+  });
+}
 async function storage(key,value=undefined) {
-  const db=await open;
+  const db=await openPrivateDatabase();
   return new Promise((resolve,reject)=>{
     const transaction=db.transaction('workspace',value===undefined?'readonly':'readwrite');
     const table=transaction.objectStore('workspace');
@@ -40,6 +43,7 @@ export class Workspace {
       else if (error.status===401) await storage('trusted',null);
     }
   }
+  async savedState(){return storage("trusted");}
   async start(user,saved){
     this.user=user;
     if (saved?.user.id===user.id) {

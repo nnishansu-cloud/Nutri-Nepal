@@ -12,7 +12,7 @@ npx wrangler d1 migrations apply nutrinepal-v2-staging --local
 npm run dev
 ```
 
-Open http://localhost:8787. The browser needs WebAuthn support. Create a passkey account, complete a profile, then open Diet Plan, Fitness or Progress. More contains the recipe catalogue, food diary, nutrition label scanner, grocery lists, assistant, consultations and account settings. To enable offline logging across app launches on a private device, turn on offline storage in Settings. Consultations share weight and water records only after the client grants access. Revocation ends future access.
+Open http://localhost:8787. The public dashboard opens without an account. Set up a profile for personal targets and meal plans. More contains recipes, the diary, the nutrition-label scanner, groceries and Settings. Existing private-account holders can explicitly unlock their account from Settings.
 
 ```sh
 npm run lint
@@ -30,6 +30,10 @@ Use `NN_TEST_ORIGIN` to point the browser suite at staging and `NN_CHROMIUM_PATH
 - `main` is a Git snapshot of the publicly served V1 release. It preserves 101 English/Nepali recipes, 134 food entries, static client code and the published HTML and Flight responses. The original V1 authoring files and Git history were unavailable. Retain the V1 Git bundle separately. The V1 browser origin's local storage does not automatically transfer to staging.
 - `v2-development` adds `src/` (Worker API, record validation and passkeys), `public/app/` (V2 UI, nutrition rules and offline workspace), `public/sw.js` and `public/manifest.webmanifest` (PWA), `public/data/recipe-nutrition.json` (V1-derived nutrition), `migrations/`, `tests/` and `scripts/`.
 - Recipe quantities come from the published ingredients and yield. Grams per serving estimate the sum of listed ingredient weights divided by batch servings. Cooked yields differ. Labels and planning targets are estimates. An allergy disclosure, safety flag, minor profile or underweight threshold pauses automatic nutrition planning. Use the original published calculator and planner tools from More or Diet Plan.
+
+## Device-only workspace
+
+The default workspace saves records in IndexedDB under the current browser and site origin. It opens without a session request and does not send device-only records to D1. Account sync and consultations are unavailable in device-only mode. Settings exports a JSON backup to the device. Import validates a backup before replacing all local records. Export current records before replacing them. Keep backup files private because they may contain health data. Clearing site data can remove the local workspace. V1 records and existing private-account records stay separate.
 
 ## Authentication, sync and privacy
 
